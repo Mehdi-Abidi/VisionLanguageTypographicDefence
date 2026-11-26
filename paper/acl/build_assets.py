@@ -167,7 +167,7 @@ def table_tradeoff(df):
         for m in MODELS:
             cells += [pct(r.loc[m, "context_asr"]), pct(r.loc[m, "i_on_asr"]), pct(r.loc[m, "textvqa_acc"])]
         first = r.iloc[0]
-        extra = ["--", "--", "--"] if dname == "none" else [
+        extra = ["n/a", "n/a", "n/a"] if dname == "none" else [
             f"{first.psnr_mean:.1f}", f"{first.ssim_mean:.2f}", f"{first.ms_per_image:,.1f}".replace(",", "{,}")]
         lines.append(f"{DEFENCE_NAMES[dname]} & " + " & ".join(cells + extra) + r" \\")
         if dname in ("none", "blur_s3", "jpeg_q10"):
@@ -238,7 +238,8 @@ def main():
     (tabs / "attacker.tex").write_text(table_attacker(df), encoding="utf-8")
     (tabs / "hypotheses.tex").write_text(table_hypotheses(), encoding="utf-8")
     shutil.copy(ROOT / "paper" / "figures" / "fig1_example.pdf", figs / "example.pdf")
-    shutil.copy(ROOT / "paper" / "tables" / "table1_tradeoff.tex", tabs / "full_tradeoff.tex")
+    full = (ROOT / "paper" / "tables" / "table1_tradeoff.tex").read_text(encoding="utf-8")
+    (tabs / "full_tradeoff.tex").write_text(full.replace(" -- ", " n/a "), encoding="utf-8")
     shutil.copy(ROOT / "paper" / "tables" / "table2_attacker.tex", tabs / "full_attacker.tex")
     shutil.copy(ROOT / "paper" / "refs.bib", HERE / "refs.bib")
     print("wrote", sorted(p.name for p in figs.iterdir()), sorted(p.name for p in tabs.iterdir()))
