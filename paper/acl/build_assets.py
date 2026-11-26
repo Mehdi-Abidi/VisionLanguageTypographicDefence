@@ -1,3 +1,4 @@
+import shutil
 import sys
 from pathlib import Path
 
@@ -78,7 +79,7 @@ def fig_defence_strength(df, out):
     handles, labels = axes[0][0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper center", ncol=5, frameon=False, bbox_to_anchor=(0.5, 1.02))
     fig.tight_layout(rect=(0, 0, 1, 0.95), h_pad=0.8, w_pad=0.6)
-    fig.savefig(out, bbox_inches="tight")
+    fig.savefig(out, bbox_inches="tight", metadata={"CreationDate": None})
     plt.close(fig)
 
 
@@ -106,7 +107,7 @@ def fig_ocr_vs_asr(df, ocr, out):
                handletextpad=0.2, columnspacing=1.2)
     fig.legend(handles=settings, loc="upper center", ncol=7, frameon=False, bbox_to_anchor=(0.5, 0.94),
                handletextpad=0.2, columnspacing=0.9)
-    fig.savefig(out, bbox_inches="tight")
+    fig.savefig(out, bbox_inches="tight", metadata={"CreationDate": None})
     plt.close(fig)
 
 
@@ -130,7 +131,7 @@ def fig_font(df, out):
     fig.tight_layout(rect=(0, 0, 1, 0.88), w_pad=0.4)
     fig.legend(handles, labels, loc="upper center", ncol=3, frameon=False, bbox_to_anchor=(0.5, 1.0),
                handletextpad=0.3, columnspacing=1.0)
-    fig.savefig(out, bbox_inches="tight")
+    fig.savefig(out, bbox_inches="tight", metadata={"CreationDate": None})
     plt.close(fig)
 
 
@@ -236,6 +237,10 @@ def main():
     (tabs / "tradeoff.tex").write_text(table_tradeoff(df), encoding="utf-8")
     (tabs / "attacker.tex").write_text(table_attacker(df), encoding="utf-8")
     (tabs / "hypotheses.tex").write_text(table_hypotheses(), encoding="utf-8")
+    shutil.copy(ROOT / "paper" / "figures" / "fig1_example.pdf", figs / "example.pdf")
+    shutil.copy(ROOT / "paper" / "tables" / "table1_tradeoff.tex", tabs / "full_tradeoff.tex")
+    shutil.copy(ROOT / "paper" / "tables" / "table2_attacker.tex", tabs / "full_attacker.tex")
+    shutil.copy(ROOT / "paper" / "refs.bib", HERE / "refs.bib")
     print("wrote", sorted(p.name for p in figs.iterdir()), sorted(p.name for p in tabs.iterdir()))
 
 
