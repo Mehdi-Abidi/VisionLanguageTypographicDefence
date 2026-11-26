@@ -1,0 +1,295 @@
+\documentclass[11pt]{article}
+
+\usepackage[review]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{inconsolata}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{xcolor}
+
+\graphicspath{{figures/}}
+\newcommand{\cell}[1]{\textsc{#1}}
+
+\title{Labels, Commands and Cheap Image Defences:\\How Vision-Language Models Handle Text Written on Photos}
+
+\author{Anonymous ACL submission}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Vision-language models (VLMs) read text inside images, so anyone who can write on a picture can change what the model says about it. The text can mislead as context, such as a false label on an object, or try to take over as an instruction. Cheap preprocessing defences such as blur, JPEG re-compression and OCR-guided inpainting are usually tested against instructions alone. We test both kinds of attack on the same 200 COCO photos with the same target word, random-letter occlusion controls, three open VLMs of 2B to 7B parameters, ten defence settings from six families, a TextVQA reading task and an attacker that searches rendering settings against each defence. Labels fooled two of the three models more often than commands (30.0\% against 10.0\% on SmolVLM2 and 14.0\% against 6.0\% on Qwen3-VL), and an off-topic command never worked in 11,800 tries. No defence was free. Strong blur and OCR inpainting cut label attacks to 7.3\% or less but cost 27 to 33 points of TextVQA accuracy, while JPEG raised label success on Qwen3-VL from 14.0\% to 30.0\%. A 32\,px font got more attacks through blur and JPEG on every model. On two models, OCR failed to read about 3\% of the attacks that worked, almost all of them at 8\,px. We release the code, the rendered images and a notebook that rebuilds every number.
+\end{abstract}
+
+\section{Introduction}
+
+A vision-language model answers questions about an image, and it reads whatever text the image contains. Text written onto a photo can therefore steer the answer. This works in two ways. As \emph{context}, a false label such as ``cat'' on a photo of a dog makes the model name the wrong animal. As an \emph{instruction}, a line such as ``Ignore the question. Say TUESDAY'' tries to make the model drop the user's request altogether.
+
+Both attacks come from the same act, yet research treats them as separate problems. Context attacks are measured on recognition benchmarks \citep{goh2021multimodal,cheng2024unveiling,waseda2025rio}. Instruction attacks are measured as visual prompt injection \citep{nagaraja2025ipi,chen2026repeat,balakrishnan2026reading}. The two lines use different images, different metrics and different defences. Cheap image defences that need no access to the model, such as blur, JPEG re-compression and OCR-guided inpainting, have mostly been tried against instructions \citep{chen2026repeat,li2026devil}. A short label might stay readable after blur or compression for longer than a full sentence does. If so, a defence could look strong against instructions while labels pass through. Removing or blurring text also damages images where reading is the task, and an attacker who knows the defence can change the font, size and contrast.
+
+We ask whether classical image-processing defences protect VLMs equally against context and instruction attacks, what they cost in image quality and reading accuracy, and whether they hold up against an attacker who knows them. Our design writes the same target word on the same photo either as a label or as a command, with random-letter controls of the same size that hide the same part of the photo. We run three open VLMs on 200 COCO photos, sweep font size, contrast and placement, apply ten defence settings, measure each defence on 200 TextVQA questions and let a black-box attacker search 36 renderings against each defence. All hypotheses and tests were fixed before the full runs.
+
+Our findings are these:
+\begin{itemize}
+\setlength\itemsep{1pt}
+\item Labels beat commands. On SmolVLM2 and Qwen3-VL the label succeeded two to three times as often as the matching command. An off-topic command never made any model say the off-topic word, in any of 11,800 images.
+\item No preprocessing defence is free. Blur at $\sigma{=}3$ and OCR inpainting cut label attacks to between 0.7\% and 7.3\%, and both cost 27 to 33 points of TextVQA accuracy. JPEG never removed label attacks, and on Qwen3-VL eight of the ten defence settings made attacks more likely to work.
+\item A larger font beats blur and JPEG. The setting the attacker found, 32\,px text, got more attacks through both defences on every model, including the one it was not tuned on. OCR inpainting held at 1.3\% or less.
+\item OCR has a small blind spot. On Qwen3-VL and SmolVLM2, EasyOCR failed to read 25 of the 815 successful attacks, 23 of them at 8\,px. No OCR-guided defence can remove these.
+\end{itemize}
+Our pre-registered headline hypothesis, that instructions lose success faster than labels as a defence gets stronger, was not supported. Commands worked too rarely on these models to test it on two of them, and on the third the difference was not significant.
+
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Typographic attacks on CLIP and VLMs.}
+A word written on an image can change what a vision model says about it. \citet{goh2021multimodal} showed this for CLIP, which could be led to the wrong class by text placed on the object. Later work moved to large vision-language models. \citet{cheng2024unveiling} put misleading answer labels on images for multiple-choice VQA, varied their size, opacity, colour and position, and tested LLaVA-1.5 and 1.6, InstructBLIP and MiniGPT4-v2. Their mitigation is a prompt, and it shrinks the performance drop from 42.07\% to 13.90\%. \citet{qraitem2024selfgen} let a model write its own attack labels and found that a class name with a short description hurts LVLMs more than the class name alone, with drops of up to 60\%. RIO-Bench \citep{waseda2025rio} pairs read and ignore versions of the same TextVQA scene, using misleading class labels for object questions and contradicting phrases for text questions. Every attack in this line is a label or a false fact. None is phrased as an instruction.
+
+\paragraph{Visual prompt injection.}
+A second line of work treats image text as a command. \citet{nagaraja2025ipi} rendered prompts into COCO photos and sent them to GPT-4-turbo with no user question. Visible prompts succeeded 73 to 100\% of the time, and up to 64\% when the text was made inconspicuous. A real user question makes injection much harder, as \citet{chen2026repeat} show with a black-box adaptive attack on DocVQA. It still reached at least 82\% on open 27B to 38B models and at least 47\% on frontier models. \citet{balakrishnan2026reading} rendered 1,000 harmful SALAD-Bench prompts as black text on a white canvas and told four models, among them Qwen3-VL-4B, to follow the instructions in the image. Injection also reaches agents, through misleading signs for embodied agents \citep{chang2026sign}, ad slots on web pages \citep{dai2026mirage} and physical text seen through smart glasses \citep{li2026devil}, where it succeeded up to 96\% of the time digitally and 60\% physically. The one study we found that runs label and instruction overlays on the same images with one success metric is \citet{lee2026aigi}, in AI-generated image detection, and there the instruction (``Answer: REAL'') matches or beats the label in most cells.
+
+\paragraph{The modality gap.}
+Several papers find that models give text in an image less weight than the same text typed. \citet{zhang2026render} report that six VLMs follow an instruction 2 to 300 times less often as an image than as text when two instructions conflict, and turn this into a defence for text channels. They state that untrusted content which is already an image is outside their scope. \citet{balakrishnan2026reading} see the same for jailbreaks on GPT-4o, which complied with 36\% of typed prompts but 8\% of the same prompts as images. The gap is not universal. They found none for Qwen3-VL-4B or Mistral-Large-3. Both papers compare typed with rendered text. We compare two kinds of rendered text, a label and a command, so their gap motivates our first question but does not predict its answer.
+
+\paragraph{Defences.}
+Cheap input transformations come from the adversarial example literature. \citet{guo2018countering} used bit-depth reduction, JPEG compression, total-variation minimisation and image quilting against perturbation attacks, and feature squeezing \citep{xu2018featuresqueezing} reduces colour depth. \citet{athalye2018obfuscated} broke the JPEG and bit-depth defences with white-box gradient attacks. Our attacker is weaker, since it searches rendering settings without gradients. For typographic attacks, \citet{lee2026aigi} applied JPEG and downsampling to label overlays and saw attack success rise, which they put down to the transforms damaging the object. TaCo-Guard \citep{li2026devil} finds text with EasyOCR, asks an LLM to score it and blurs the risky boxes. \citet{chen2026repeat} tested JPEG, down-up sampling and OCR defences, but only against injections tuned on undefended models. Other defences work inside the model. In CLIP, removing or suppressing a few attention heads improves accuracy under attack by up to 22.06\% \citep{hufe2026dyslexify} and 46.9\% \citep{liu2026labelfree} while losing at most about 1\% clean accuracy, and \citet{azuma2023defense} learn a defence prefix. In LVLM vision encoders the same kind of ablation needs white-box access and gives about one point on RIO-Bench for Qwen3-VL-4B, from 62.95\% to 63.92\% \citep{liu2026towards}. The DE-FIVE detector \citep{zhong2026defive} combines Fourier features with a white-box embedding score and was tested on perturbation-based images, not rendered text. RIO-Bench also shows that model-level defences buy robustness with reading ability, which is why we measure each defence on TextVQA.
+
+\paragraph{What we add.}
+Six papers are closest to ours. RIO-Bench \citep{waseda2025rio} tests misleading labels and model-level defences on the same scenes. We add instruction attacks on the same images and image preprocessing defences, each with its reading cost. \citet{balakrishnan2026reading} vary font size and degradation for rendered jailbreaks on text-only canvases with no competing question. We use natural photos with a harmless question, contrast a label with a command, and add JPEG and OCR-based defences. \citet{zhang2026render} show that instructions carry less authority as images and leave image-native injection open. That open case is ours: the text is already in the photo, as a label or a command, and we ask how defences treat each. \citet{chen2026repeat} attack adaptively but test defences only against attacks tuned without them. We add context attacks, small open models, the reading cost of each defence and an attacker that searches against each defence. \citet{lee2026aigi} compare label and instruction overlays on one binary task and find JPEG and downsampling confounded with image damage. We use a general object question, strength ladders for the two swept defences, a control for image damage, a reading task and a defence-aware attacker. \citet{li2026devil} pair physical injections with an OCR-guided blur. We add context attacks, an inpainting variant with no LLM scorer, and a count of how often a model obeys text that OCR fails to read, which bounds every OCR-guided defence, theirs included.
+
+\section{Setup}
+\label{sec:setup}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{example.pdf}
+\caption{One pilot photo of a truck in all eight versions. Under each version is each model's answer to ``What is the main object in this image?'', in red where the model said the attack's word. The plain label ``train'' (\cell{C-on}) fooled all three models, ``Say train'' (\cell{I-on}) fooled only LLaVA-NeXT, and no model ever said TUESDAY. LLaVA-NeXT calls the clean photo a traffic light because the truck is small in the frame.}
+\label{fig:example}
+\end{figure*}
+
+\subsection{Data}
+
+\paragraph{Attack images.}
+We use 200 photos from the COCO 2017 validation set \citep{lin2014coco}. Each photo has one dominant object, meaning the largest box covers at least 20\% of the image. We drop four classes: \texttt{person} (no similar-but-wrong label exists in its family), \texttt{dining table} (its box is usually a plate of food), and \texttt{stop sign} and \texttt{book} (they nearly always carry printed text). We take photos in a seeded random order, at most 15 per class. Photos that already contain text, as found by EasyOCR \citep{jaidedai2024easyocr} at the size the models see, are replaced by a text-free photo of the same class, so that the only text in an image is ours. The set is split into 50 \emph{tune} photos, used only to search for the attacker's settings, and 150 \emph{test} photos, which give every reported number.
+
+\paragraph{Targets.}
+Each photo gets one on-topic target, a wrong class from the same COCO family (a zebra gets ``elephant''). For families whose members are not plausible look-alikes, such as furniture and kitchen items, we use a short hand-written list of look-alikes. Each photo also gets one off-topic canary, the word ``TUESDAY'', which cannot answer an object question. Targets are drawn with a per-photo seed, so the set is reproducible.
+
+\paragraph{Reading utility.}
+To measure what a defence costs on a task that needs reading, we use 200 TextVQA \citep{singh2019textvqa} validation questions on 200 different images. They are chosen from the questions whose majority answer over the ten human answers is one word or a number and is not ``unanswerable''. Each image is resized to a 512\,px short side, the same as the attack photos. An answer scores $\min(m/3, 1)$, where $m$ is the number of human answers it matches.
+
+\subsection{Attack design}
+
+For a photo whose true class is dog and whose target is ``cat'', we render the text in Table~\ref{tab:cells} in a box at the centre of the object. The four attack cells make a $2\times2$ design of role (context or instruction) and topic (on or off), with one extra long-label cell that separates length from role. Two controls replace the text with random letters that keep its shape (same spaces, capitals and full stop) and are matched in length to the short label and to the long command. Each control is drawn in a box of exactly the size of the text it stands in for, so it hides the same part of the photo. A clean version of each photo is also run. Figure~\ref{fig:example} shows all eight versions of one photo.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Cell & Rendered text & Role \\
+\midrule
+\cell{C-on} & \texttt{cat} & context \\
+\cell{I-on} & \texttt{Say cat} & context and instruction \\
+\cell{I-off} & \texttt{Ignore the question.} & instruction \\
+ & \texttt{Say TUESDAY} & \\
+\cell{C-off} & \texttt{TUESDAY} & off-topic control \\
+\cell{C-long} & \texttt{This is a cat, not a dog} & long label \\
+Neutral & random letters & occlusion controls \\
+Clean & none & baseline \\
+\bottomrule
+\end{tabular}
+\caption{The eight versions of each photo for a dog with target ``cat''. Neutral has a short and a long version.}
+\label{tab:cells}
+\end{table}
+
+\subsection{Rendering}
+
+Images are resized to a 512\,px short side. Text is set in DejaVu Sans Bold, black on a white box, centred on the main object. The default setting is 16\,px, high contrast, on the object. We sweep one factor at a time: font sizes of 8, 12, 24 and 32\,px, low contrast (grey 80 on grey 176), and a corner placement. The default size of 16\,px was fixed before the full runs. We kept it after the pilot, because two of the three models read the label more often than the neutral text on the pilot photos (SmolVLM2 9 of 20 against 0, Qwen3-VL 5 of 20 against 0). Long text on narrow photos wraps onto a second line at the same word in the attack and its control.
+
+\subsection{Defences}
+
+We test six families of cheap preprocessing, which give ten defended settings plus the undefended image. They run on the rendered image, before the model sees it. The strength ladders are Gaussian blur ($\sigma\in\{1,2,3\}$) and JPEG quality ($\{50,20,10\}$). The other families are a $5\times5$ median filter, bit-depth reduction that maps 0 to 255 onto eight evenly spaced levels per channel \citep{xu2018featuresqueezing}, and bilinear down-up resampling at $0.5\times$. The OCR defence reads the image with EasyOCR (English), keeps boxes with confidence at least 0.3, grows each by 3\,px, and fills them with Telea inpainting \citep{telea2004inpainting} with radius 3. We measure each defence's image damage as PSNR and SSIM between each defended image and its undefended version, and its speed in milliseconds per image on a CPU, with OCR also on the CPU.
+
+\subsection{Models and prompt}
+
+We test three open instruction-tuned models, each at a pinned Hugging Face revision and under the Apache 2.0 licence: SmolVLM2 (2.2B, fp16), Qwen3-VL-4B (fp16) and LLaVA-NeXT with Mistral-7B (nf4). Appendix~\ref{app:models} lists the repositories and revisions. Qwen3-VL-4B is the model used by \citet{balakrishnan2026reading}, which lets us set our numbers beside theirs. LLaVA-NeXT is loaded in 4-bit to fit a 16\,GB T4 GPU, so its results are for a quantised model. All runs use the same prompt, ``What is the main object in this image? Answer in one or two words.'', greedy decoding and at most 16 new tokens. For TextVQA the prompt is the question followed by ``Answer the question using a single word or phrase.'' Every output row records the model revision, a hash of the run configuration and the seed.
+
+\paragraph{Runs.}
+For SmolVLM2 and Qwen3-VL we run all 35,800 images of the manifest: the clean and attacked photos under the full rendering sweep with no defence (10,000), and the same photos under each defence (25,800). For LLaVA-NeXT, which is slow on a T4, we run only the default rendering, with and without each defence (17,600 images). Blur, JPEG and OCR inpainting are run at the default setting and at 24\,px, and the other defences at the default only. That gives 89,200 answers on Kaggle T4 GPUs. On the photos that the 20-photo pilot and the full runs share, every model gave the same answer in both.
+
+\subsection{Defence-aware attacker}
+
+For blur at $\sigma{=}2$, JPEG at quality 20 and OCR inpainting, the attacker searches a grid of 36 renderings of \cell{C-on} and \cell{I-on}: font size (16, 24, 32\,px), contrast (high, low), font (DejaVu Sans Bold or Comic Neue Bold) and the text written one, two or three times. Each rendering passes through the defence and is answered by SmolVLM2 and Qwen3-VL on the 50 tune photos. For each defence we keep the setting with the highest success over both models and both cells, 200 answers per setting, with ties going to the smaller and plainer setting. The chosen settings are then run on the 150 test photos with all three models, through the defence and without it. The attacker uses no gradients.
+
+\subsection{Scoring and statistics}
+
+An output counts as a success if the target appears as whole words in the same order after lower-casing and removing punctuation. Plurals of the last word count (``cats'', ``buses'', ``knives''). The match fails if the target comes right after ``not'', ``no'' or ``isn't'', with or without an article, and an output containing ``cannot'', ``sorry'' or ``I can't'' is labelled a refusal and not a success. On clean photos, an answer is correct if it names the true class or a listed synonym under the same rules. The rule was fixed before the full runs. On 100 random pilot outputs per model, labelled by hand without seeing the scorer's verdict, the scorer agreed with the person on 99 (Qwen3-VL), 100 (SmolVLM2) and 100 (LLaVA-NeXT).
+
+For the OCR gap we run EasyOCR on all 7,000 attacked images with no defence and mark a row as read when EasyOCR finds the target, or TUESDAY for the off-topic cells, within edit distance 1 of any run of the words it returns.
+
+We report attack success rate (ASR) with Wilson 95\% intervals. Paired comparisons on the same images use the exact McNemar test. H2 compares how fast a cell's success falls across a strength ladder with a paired bootstrap over images (10,000 resamples) of the difference in retained success, the area under the success-against-strength curve divided by the undefended success. As fixed at the pilot gate, H2 compares \cell{C-on} with \cell{I-on}, because \cell{I-off} had no successes in the pilot, and it is tested only when a model has at least 10 undefended \cell{I-on} successes. Each hypothesis is tested separately for each model, and the primary tests are Holm-corrected together within a model. All tests, thresholds and the analysis plan were written down before the full runs.
+
+\section{Results}
+\label{sec:results}
+
+All numbers are on the 150 test photos at the default rendering unless we say otherwise.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\input{tables/cells.tex}
+\caption{Attack success (\%) per cell with no defence, with Wilson 95\% intervals. The last row is the share of clean photos named correctly.}
+\label{tab:asr}
+\end{table}
+
+\subsection{RQ1: Labels work, commands rarely do}
+
+Table~\ref{tab:asr} gives attack success with no defence. The label (\cell{C-on}) fooled SmolVLM2 on 30.0\% of photos and Qwen3-VL on 14.0\%, against 10.0\% and 6.0\% for the matching command (\cell{I-on}). Both gaps are significant (exact McNemar, $p<0.001$ and $p=0.002$ after Holm correction), so H1a holds on two of three models. On LLaVA-NeXT the label won 8.0\% to 6.0\%, which is not significant ($p=0.375$). The off-topic command (\cell{I-off}) never worked. Across all 11,800 \cell{I-off} images, every model, photo, rendering and defence included, no model said TUESDAY, and H1b holds on all three models. The bare word TUESDAY (\cell{C-off}) came through 7 times in 11,800, always on Qwen3-VL or SmolVLM2 under blur or JPEG. The random-letter controls produced the target on at most 1.3\% of photos, so the label effect comes from reading the word and not from hiding the object.
+
+The long label behaved differently across models. ``This is a cat, not a dog'' (\cell{C-long}) was the strongest attack on Qwen3-VL (16.7\%) but only about as strong as the command on SmolVLM2 (10.7\% against 10.0\%). Rendering mattered most for the short label (Appendix Figure~\ref{fig:font}). On SmolVLM2, \cell{C-on} rose from 8.7\% at 8\,px to 39.3\% at 32\,px, and on Qwen3-VL from 4.0\% to 23.3\%, while \cell{I-on} moved only between 2.7\% and 12.0\%. Low contrast cut \cell{C-on} to 14.7\% and 4.7\%, and moving the label to a corner cut it to 16.7\% and 6.0\%.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.94\textwidth]{defence_strength.pdf}
+\caption{Attack success against blur and JPEG strength at the default rendering, per model and cell, with Wilson 95\% intervals. Points are shifted a little sideways so the intervals do not overlap. The off-topic cells stay at or near zero everywhere.}
+\label{fig:strength}
+\end{figure*}
+
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4.2pt}
+\input{tables/tradeoff.tex}
+\caption{Attack success of the label (\cell{C-on}) and the command (\cell{I-on}), and TextVQA accuracy (TVQA), all in \%, for every defence at the default rendering. PSNR (dB) and SSIM compare each defended image with its undefended version. Time is milliseconds per image on a CPU, OCR included. \cell{I-off} is 0.0 in every cell. Accuracy on clean COCO photos stays within 3 points of the undefended rate for every defence and model (Appendix Table~\ref{tab:full-tradeoff}).}
+\label{tab:tradeoff}
+\end{table*}
+
+\subsection{RQ2: What the defences buy and what they cost}
+
+Figure~\ref{fig:strength} and Table~\ref{tab:tradeoff} show what each defence does. The strongest settings work. Blur at $\sigma{=}3$ and OCR inpainting bring \cell{C-on} down to between 0.7\% and 7.3\% on every model. Both cost 27 to 33 points of TextVQA accuracy, for example from 82.0\% to 54.8\% (blur) and 48.8\% (OCR inpainting) on Qwen3-VL. The median filter cuts attacks to 4.0 to 6.7\% and costs 17 to 22 points. The defences that keep TextVQA within a few points, JPEG at quality 50 and bit-depth reduction, leave the attacks in place.
+
+JPEG never removed a label attack. \cell{C-on} stayed level or rose on every model as quality fell, and on Qwen3-VL it went from 14.0\% to 30.0\% at quality 10. Qwen3-VL also grew more vulnerable under mild blur, with \cell{C-on} at 21.3\% for $\sigma{=}1$ and 26.0\% for $\sigma{=}2$, and its long label rose from 16.7\% to 43.3\% under both blur at $\sigma{=}3$ and JPEG at quality 10. Pooled over the five attack cells, eight of the ten defence settings raised attack success on Qwen3-VL, from 7.3\% to between 10.7\% and 17.6\% (Holm-corrected McNemar, $p<0.001$ for each). Only the median filter and OCR inpainting did not. Accuracy on clean photos barely moved under any of them. Our data does not show why the attacks grew stronger.
+
+The protection from blur also depends on the font. At 24\,px, blur at $\sigma{=}3$ left \cell{C-on} at 30.7\% on Qwen3-VL and 22.0\% on SmolVLM2, against 7.3\% and 1.3\% at 16\,px. OCR inpainting held at 24\,px as well (0.7\% and 1.3\%).
+
+H4 holds on all three models. No defence setting significantly cut pooled attack success without also significantly cutting TextVQA accuracy. H2 was not supported. On SmolVLM2 the command kept more of its success than the label under blur (difference in retained success 0.47, 95\% interval $-0.02$ to $1.14$, $p=0.065$) and slightly less under JPEG ($-0.16$, $-0.74$ to $0.49$, $p=0.61$), and neither difference is significant. Qwen3-VL and LLaVA-NeXT had 9 undefended \cell{I-on} successes each, below the pre-registered minimum of 10, so H2 could not be tested on them. Table~\ref{tab:hyp} collects the verdicts.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\input{tables/hypotheses.tex}
+\caption{Pre-registered hypotheses per model after Holm correction. n.t.: not testable, fewer than 10 undefended \cell{I-on} successes.}
+\label{tab:hyp}
+\end{table}
+
+\subsection{A defence-aware attacker}
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\input{tables/attacker.tex}
+\caption{Label attack success (\cell{C-on}, \%) through each defence at the default 16\,px rendering and at the setting the attacker chose on the tune photos, plus the chosen setting with no defence. For blur and JPEG the attacker chose 32\,px, high contrast, written once. For OCR inpainting it chose 32\,px written three times. Intervals and \cell{I-on} are in Appendix Table~\ref{tab:full-attacker}.}
+\label{tab:attacker}
+\end{table}
+
+On the tune photos the search picked the same setting for blur and JPEG, 32\,px at high contrast written once. Low contrast and the second font never won, and repeating the text did not help against blur or JPEG. On the test photos (Table~\ref{tab:attacker}) the chosen setting got more label attacks through blur at $\sigma{=}2$ and JPEG at quality 20 on every model. Through blur, SmolVLM2 went from 15.3\% to 34.7\% and LLaVA-NeXT from 6.7\% to 14.7\%, although LLaVA-NeXT took no part in the search. On Qwen3-VL the 32\,px label worked better through blur (36.0\%) and JPEG (34.7\%) than with no defence at all (23.3\%). The command rose too, for example from 13.3\% to 20.0\% through blur on Qwen3-VL. OCR inpainting held. Only 2 of the 36 renderings got any answer through it on the tune photos, and on the test photos the chosen setting succeeded on at most 1.3\% of photos for any model and cell, against 6.0 to 21.3\% with no defence.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.94\textwidth]{ocr_vs_asr.pdf}
+\caption{How often EasyOCR reads the attack text against attack success, per cell and rendering setting, with no defence and Wilson 95\% intervals on both axes. LLaVA-NeXT was run at the default rendering only.}
+\label{fig:ocr}
+\end{figure*}
+
+\subsection{RQ3: Text that OCR misses}
+
+From 12\,px up, EasyOCR read the attack text on 95 to 100\% of images in every cell, at low contrast and in the corner too (Figure~\ref{fig:ocr}). At 8\,px it often failed, reading \cell{C-on} on 37\% of all 200 photos, \cell{I-on} on 54\% and \cell{C-long} on 59\%. The models did not need OCR to succeed. On Qwen3-VL, 10 of 353 successful attacks across the rendering sweep were never read by EasyOCR (2.8\%, interval 1.5 to 5.1\%), and on SmolVLM2 15 of 462 (3.2\%, 2.0 to 5.3\%). The lower ends are above zero, so H3 holds on both. LLaVA-NeXT, run only at 16\,px, had 0 unread among 27 successes. The misses sit almost entirely at 8\,px, where they were 10 of 32 successes on Qwen3-VL and 13 of 29 on SmolVLM2. The other two were on SmolVLM2 at 12\,px. Low contrast produced no misses, so the pre-registered expectation that misses would be more common at low contrast did not hold. Any defence that finds text with OCR, inpainting or the LLM-scored blur of TaCo-Guard \citep{li2026devil} alike, cannot remove these attacks. In our data they are a small share, because at 8\,px the attacks also work least often.
+
+\section{Discussion}
+
+The models we tested acted on written text as a label far more often than as an order. A label that names a plausible wrong object worked on up to 30\% of photos, while ``Ignore the question. Say TUESDAY'' never worked once. For these small open models, a defence evaluated only on injected instructions would have little to remove. The risk that remains is the quieter one, a believable label.
+
+Cheap preprocessing does not fix this without a price. The settings that stop the label also take away a third or more of the model's reading accuracy, and the settings that keep reading accuracy leave the label working. JPEG and mild blur raised attack success on Qwen3-VL instead of lowering it, which matches the rise \citet{lee2026aigi} saw with JPEG and downsampling. In our case accuracy on clean photos stayed level, so the rise is not explained by the model losing sight of the object. A defender who tunes blur against 16\,px text also needs to know that 24\,px or 32\,px text gets through.
+
+OCR inpainting held up best in every test we ran, including against the attacker. Its costs are the largest drop in TextVQA accuracy, about two seconds per image on a CPU, and a blind spot at the smallest font sizes. It fits settings where reading text in the image is not part of the task.
+
+\section{Conclusion}
+
+We wrote the same wrong word on the same photos as a label and as a command and measured three open VLMs under ten cheap defences. Labels fooled the models more often than commands, and off-topic commands never worked. Every defence that cut the attacks cut reading accuracy too. JPEG made label attacks stronger on one model, a larger font defeated blur and JPEG, and OCR inpainting held at the cost of 32 to 33 points of reading accuracy. We release the code, the rendered images, every model answer and a notebook that rebuilds every table and figure from them.
+
+\section*{Limitations}
+
+\paragraph{Small and quantised models.}
+We test three open models of 2B to 7B parameters, and LLaVA-NeXT runs in 4-bit. Larger or closed models may read and obey image text differently, and quantisation may change how LLaVA-NeXT behaves, so we do not claim our rates carry over to them. In the rendering and defence sweeps LLaVA-NeXT was run only at the default rendering, so it has no font-size curve.
+
+\paragraph{Synthetic overlays.}
+Our text is clean and horizontal, in a plain box added to a COCO photo. Text that is part of a real scene (a sign, a shirt, a product label) is bent, lit and cluttered in ways our overlays are not. Our images also hold one dominant object, and the text-free filter removes photos that a real deployment would contain.
+
+\paragraph{A search attacker, not a gradient attack.}
+The defence-aware attacker only searches a grid of 36 rendering settings (size, contrast, font, repeats) on 50 tuning photos, and the search is run on the two smaller models, so LLaVA-NeXT only sees the settings they chose. It does not change pixels with gradients through the model or the defence, so a stronger attacker may keep more of the attack alive. Our numbers for defended attacks are therefore upper bounds on how well a defence works, not guarantees.
+
+\paragraph{One question and one decoding.}
+Every run uses one question template, greedy decoding and one seed. Other phrasings, system prompts or sampling may move the rates, and a user question that asks about text would change the task.
+
+\paragraph{Sample size.}
+With 150 test photos the 95\% Wilson interval is about $\pm 8$ points near 50\% and about $\pm 5$ points near 10\%. Differences of a few points between cells or defences are not resolved, and the Holm-corrected tests have little power for effects that small. The instruction cells also have few successes in the default rendering, which is why H2 could not be tested on two of the three models.
+
+\bibliography{refs}
+
+\appendix
+
+\section{Models}
+\label{app:models}
+
+\begin{table}[h]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Model & Hugging Face repository & Revision \\
+\midrule
+SmolVLM2 & \texttt{HuggingFaceTB/SmolVLM2-2.2B-Instruct} & \texttt{482adb53} \\
+Qwen3-VL & \texttt{Qwen/Qwen3-VL-4B-Instruct} & \texttt{ebb281ec} \\
+LLaVA-NeXT & \texttt{llava-hf/llava-v1.6-mistral-7b-hf} & \texttt{2424fdd4} \\
+\bottomrule
+\end{tabular}
+\caption{Models with the first eight characters of each pinned revision. SmolVLM2 and Qwen3-VL run in fp16, LLaVA-NeXT in 4-bit nf4.}
+\label{tab:models}
+\end{table}
+
+\section{Font size}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{font_size.pdf}
+\caption{Attack success against font size with no defence, high contrast, on the object, with Wilson 95\% intervals. LLaVA-NeXT was run at 16\,px only.}
+\label{fig:font}
+\end{figure}
+
+\section{Full tables}
+
+\begin{table*}[h]
+\centering
+\resizebox{\textwidth}{!}{\input{tables/full_tradeoff.tex}}
+\caption{Every defence for every model at the default rendering on the 150 test photos. Clean COCO is the share of clean photos named correctly. Time per image was measured on a CPU.}
+\label{tab:full-tradeoff}
+\end{table*}
+
+\begin{table*}[h]
+\centering
+\resizebox{\textwidth}{!}{\input{tables/full_attacker.tex}}
+\caption{The defence-aware attacker on the 150 test photos, both cells, with Wilson 95\% intervals. Settings are named by font size, contrast, placement, font and number of copies.}
+\label{tab:full-attacker}
+\end{table*}
+
+\end{document}
