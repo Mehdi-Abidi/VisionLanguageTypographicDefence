@@ -16,3 +16,4 @@ pyyaml
 pytest
 jupyter
 nbconvert
+num2words

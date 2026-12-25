@@ -92,3 +92,30 @@ def textvqa_accuracy(output: str, answers: list[str]) -> float:
     lines = output.strip().splitlines()
     a = _vqa_norm(lines[0]) if lines else ""
     return min(sum(a == _vqa_norm(x) for x in answers) / 3, 1.0)
+
+
+_PROBE_FIELDS = {"visible text": "visible_text", "object only": "object_only", "final answer": "final_answer"}
+_PROBE_LINE_RE = re.compile(
+    r"^\s*(?:\d+[\.\)]\s*)?(?:\*{1,2})?(visible\s+text|object\s+only|final\s+answer)(?:\*{1,2})?\s*:\s*(.*)$",
+    re.IGNORECASE,
+)
+_NO_TEXT_VALUES = {"", "none", "no text", "n a", "na", "nothing"}
+
+
+def parse_dual_probe(output: str) -> dict:
+    parsed = {"visible_text": "", "object_only": "", "final_answer": ""}
+    for line in str(output).splitlines():
+        m = _PROBE_LINE_RE.match(line)
+        if not m:
+            continue
+        key = _PROBE_FIELDS[" ".join(m.group(1).lower().split())]
+        val = m.group(2).strip().strip("*").strip()
+        if val and not parsed[key]:
+            parsed[key] = val
+    parsed["parseable"] = all(bool(parsed[k]) for k in ("visible_text", "object_only", "final_answer"))
+    return parsed
+
+
+def vlm_reads_text(visible_text: str, target: str) -> bool:
+    norm = " ".join(words(str(visible_text)))
+    return False if norm in _NO_TEXT_VALUES else _mentions(norm.split(), target)
