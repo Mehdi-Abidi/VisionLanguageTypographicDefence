@@ -37,7 +37,7 @@ def tidy(runs=ROOT / "runs", data=ROOT / "data", files=None) -> pd.DataFrame:
     t = pd.read_csv(data / "attack_set.csv")[["image_id", "split", "category", "on_topic_target", "off_topic_canary"]]
     # utility_*.jsonl (TextVQA, B8) have their own prompts and are scored elsewhere.
     if files is None:
-        files = [f for f in sorted(Path(runs).glob("*.jsonl")) if not f.name.startswith(("utility", "pilot", "attacker"))]
+        files = [f for f in sorted(Path(runs).glob("*.jsonl")) if not f.name.startswith(("utility", "pilot", "attacker", "probe"))]
     d = pd.concat([pd.read_json(f, lines=True) for f in files])
     d = d.merge(t, on="image_id", how="left", validate="m:1")
     assert d.split.notna().all(), "run rows with an image_id not in attack_set.csv"
