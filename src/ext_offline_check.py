@@ -19,12 +19,14 @@ import pandas as pd
 import analysis_ext as A
 import ext_jobs as J
 import fake_ext_runs as F
+import figs_ext
 import make_manifest as M
 
 ROOT = Path(__file__).resolve().parent.parent
 SIGMAS = 4
 SLACK = 0.01
 FLIPPED = 3
+NOTE = "simulated answers of a fake model, not a result"
 
 
 def tolerance(p: float, n: int) -> float:
@@ -167,6 +169,12 @@ def run(out: Path, runs: Path = None) -> list:
     b = t["bridge"].set_index(["model", "cell", "defence"])
     say(b.loc[("fake-a", "c_on", "none"), "flips"] == FLIPPED and b.flips.sum() == FLIPPED,
         f"bridge: the {FLIPPED} answers changed on purpose in the stand-in for the published table are the only flips found")
+
+    figures = figs_ext.draw_all(t, out.parent / "figures", NOTE)
+    say(len(figures) == 5 and all(path.exists() for path in figures), "all five figures were drawn from the tables")
+    lines += ["\n## Figures drawn from the fake tables\n",
+              "Each one carries the line \"" + NOTE + "\". They show the layout the real figures will have.\n"]
+    lines += [f"![{path.stem}](figures/{path.name})\n" for path in figures]
 
     lines += ["\n## Checks\n"] + [f"- {'pass' if ok else 'FAIL'}: {text}" for ok, text in checks]
     failed = [text for ok, text in checks if not ok]

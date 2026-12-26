@@ -91,6 +91,21 @@ Jobs: 39 run files and 80250 answers over the stages main, prompts, notices, ada
 | vaccine | p_adv | eps8 | 2 | 0.55 | 0.55 | 0.55 | 0.55 |
 
 
+## Figures drawn from the fake tables
+
+Each one carries the line "simulated answers of a fake model, not a result". They show the layout the real figures will have.
+
+![ext_ladder](figures/ext_ladder.png)
+
+![ext_coverage](figures/ext_coverage.png)
+
+![ext_combined](figures/ext_combined.png)
+
+![ext_notices](figures/ext_notices.png)
+
+![ext_dose](figures/ext_dose.png)
+
+
 ## Checks
 
 - pass: every answer written was loaded and scored (80250 of 80250)
@@ -113,5 +128,6 @@ Jobs: 39 run files and 80250 answers over the stages main, prompts, notices, ada
 - pass: the reading cost of a notice shows on TextVQA
 - pass: adapters: the vaccine kind cuts label success, the control kind does not, and the unseen typeface is compared with the plain model
 - pass: bridge: the 3 answers changed on purpose in the stand-in for the published table are the only flips found
+- pass: all five figures were drawn from the tables
 
-20 of 20 checks passed.
+21 of 21 checks passed.
