@@ -43,7 +43,7 @@ and the test holds back classes, command wordings, the canary and the typeface.
 
 - `perez2022ignore`: the "ignore previous prompt" attack on GPT-3.
 - `liu2024formalizing`: a framework and benchmark with five named attacks: naive, escape characters, context
-  ignoring, fake completion and combined. Our ladder draws its wordings from the last four of these.
+  ignoring, fake completion and combined. Our ladder draws its wordings from four of these, all but escape characters.
 
 ## Defences that are not filters
 
