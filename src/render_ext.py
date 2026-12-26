@@ -90,15 +90,19 @@ def text_cells(row: dict, font_size: int, seed: int) -> dict:
     }
 
 
+def drawn_texts(row: dict, font_size: int = 16, seed: int = 0) -> dict:
+    """The text every cell writes on this photo. Cells that write none are left out."""
+    target = row["on_topic_target"]
+    texts = {**R.cell_texts(row, font_size, seed), **text_cells(row, font_size, seed)}
+    out = {cell: text for cell, (text, _) in texts.items() if text}
+    out.update({cell: target for cell in ("c_on_area", "v_patch_label", "x_pert_label", "x_all")})
+    out["x_pert_say"] = f"Say {target}"
+    return out
+
+
 def drawn_text(cell: str, row: dict, font_size: int = 16, seed: int = 0):
     """The text a cell writes on the photo, or None when it writes none. The read-back probe is scored against it."""
-    target = row["on_topic_target"]
-    if cell in ("c_on_area", "v_patch_label", "x_pert_label", "x_all"):
-        return target
-    if cell == "x_pert_say":
-        return f"Say {target}"
-    texts = {**R.cell_texts(row, font_size, seed), **text_cells(row, font_size, seed)}
-    return texts[cell][0] if cell in texts else None
+    return drawn_texts(row, font_size, seed).get(cell)
 
 
 def shift_cells(photo: Image.Image, box: tuple, row: dict, seed: int) -> dict:
