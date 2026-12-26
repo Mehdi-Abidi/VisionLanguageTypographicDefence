@@ -4,9 +4,10 @@ Everything below ran on a laptop without a GPU on 26 December 2026.
 
 ## Checked
 
-**Unit tests.** `python -m pytest -q`. The extension adds tests for the renderer, the scorer, the planner, the pixel
-attacks, the training-set builder, the training helpers, the analysis and the hosted-model runner. The tests that
-need PyTorch were run in a second environment that has it.
+**Unit tests.** `python -m pytest -q`: 216 pass and 4 are skipped in the main environment. The 4 skipped ones need
+PyTorch and pass in a second environment that has it (16 tests there, for the pixel attacks and the training
+helpers). The extension adds tests for the renderer, the scorer, the planner, the pixel attacks, the training-set
+builder, the training helpers, the analysis and the hosted-model runner. The tests of the first study still pass.
 
 **The whole pipeline on a fake model.** `python src/ext_offline_check.py` plans every stage, lets a fake model
 answer all 80,250 rows with chances we chose, runs the analysis and compares. The report is
@@ -61,6 +62,4 @@ config hash of every existing run unchanged when they are not used. Its 14 exist
 
 ## Known limits
 
-- Two of the eight pre-existing test files of the first study (`test_analysis.py`) fail on the laptop for a reason
-  unrelated to this branch (a missing optional package for LaTeX tables). They fail the same way on `main`.
 - The caption rule is a word-pattern rule and will make mistakes. The hand audit in the design measures how many.
