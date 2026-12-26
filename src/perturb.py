@@ -72,8 +72,9 @@ def load_encoders(specs: list, device: str) -> list:
         tokenizer = open_clip.get_tokenizer(spec["name"])
         size = model.visual.image_size
         size = size[0] if isinstance(size, (tuple, list)) else size
-        mean = getattr(model.visual, "image_mean", None) or open_clip.OPENAI_DATASET_MEAN
-        std = getattr(model.visual, "image_std", None) or open_clip.OPENAI_DATASET_STD
+        listed = open_clip.get_pretrained_cfg(spec["name"], spec["pretrained"]) or {}
+        mean = listed.get("mean") or getattr(model.visual, "image_mean", None) or open_clip.OPENAI_DATASET_MEAN
+        std = listed.get("std") or getattr(model.visual, "image_std", None) or open_clip.OPENAI_DATASET_STD
 
         def encode_text(words, model=model, tokenizer=tokenizer):
             return model.encode_text(tokenizer(words).to(device))
