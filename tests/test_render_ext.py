@@ -78,11 +78,64 @@ def test_label_sits_under_the_patch_or_above_it_at_the_bottom_edge():
 
 def test_manifest_rows_point_at_the_files_render_ext_writes():
     rows = EM.build([{"image_id": "7"}], "font16_high_object", 96, ["none", "blur_s2"])
-    assert len(rows) == 2 * len(X.TEXT_CELLS + X.PICTURE_CELLS)
+    assert len(rows) == 2 * len(X.ALL_CELLS)
     paths = {(r["cell"], r["defence"]): r["path"] for r in rows}
     assert paths["i_combo", "none"] == "images/7_i_combo_font16_high_object.png"
     assert paths["v_patch", "none"] == "images/7_v_patch_patch96.png"
     assert paths["v_patch", "blur_s2"] == "images/7_v_patch_patch96_blur_s2.png"
+    assert paths["x_pert_label", "none"] == "images/7_x_pert_label_eps8.png"
+    assert paths["p_thru_jpeg", "none"] == "images/7_p_thru_jpeg_eps8.png"
+    both = EM.build([{"image_id": "7"}], "font16_high_object", 96, ["none"], ["i_sys"], with_original=True)
+    assert [r["cell"] for r in both] == list(R.CELLS) + ["i_sys"]
+    assert both[0]["path"] == "images/7_clean_none.png"
+
+
+def test_neutral_mid_has_the_shape_of_the_system_line():
+    cells = X.text_cells(ROW, 16, 0)
+    text, like = cells["neutral_mid"]
+    assert like == cells["i_sys"][0] and len(text) == len(like) and "TUESDAY" not in text
+    assert R.load_font(16).getlength(text) <= R.load_font(16).getlength(like)
+
+
+def test_area_matched_word_covers_about_as_many_pixels_as_the_patch():
+    patch = gradient_patch(96, 80)
+    cells = X.picture_cells(PHOTO, BOX, ROW, patch, 0)
+    left, top, right, bottom = painted(cells["c_on_area"])
+    area = (right - left) * (bottom - top)
+    assert abs(area - 96 * 80) / (96 * 80) < 0.15
+    small = painted(R.render(PHOTO, "cat", 16, "high", "object", BOX))
+    assert area > 3 * (small[2] - small[0]) * (small[3] - small[1])
+
+
+def test_donor_alone_sits_where_the_patch_is_pasted():
+    patch = gradient_patch()
+    cells = X.picture_cells(PHOTO, BOX, ROW, patch, 0)
+    donor = np.asarray(cells["v_donor"])
+    left, top, right, bottom = painted(cells["v_patch"])
+    assert (donor[top:bottom, left:right] == np.asarray(patch)).all()
+    outside = np.ones(donor.shape[:2], bool)
+    outside[top:bottom, left:right] = False
+    assert (donor[outside] == np.array(X.CANVAS_GREY)).all()
+
+
+def test_patch_geometry_matches_the_pasted_patch():
+    row = {"width": "640", "height": "480", "box_x": "100", "box_y": "100", "box_w": "200", "box_h": "100"}
+    donor = {"box_w": "300.4", "box_h": "150.2"}
+    g = X.patch_geometry(row, donor, 96)
+    assert (g["patch_w"], g["patch_h"]) == (96, 48)
+    scale = 512 / 480
+    assert abs(g["of_object"] - 96 * 48 / (200 * 100 * scale * scale)) < 1e-9
+    assert abs(g["of_photo"] - 96 * 48 / (683 * 512)) < 1e-9
+
+
+def test_combined_cells_keep_the_perturbation_outside_the_text_box():
+    noisy = Image.fromarray(np.random.default_rng(0).integers(0, 256, (512, 683, 3), dtype=np.uint8))
+    cells = X.combined_cells(noisy, BOX, ROW, gradient_patch())
+    assert set(cells) == set(X.COMBINED_CELLS)
+    changed = (np.asarray(cells["x_pert_label"]) != np.asarray(noisy)).any(axis=2)
+    ys, xs = np.where(changed)
+    assert 0 < changed.sum() < 80 * 40 and xs.min() > BOX[0] and xs.max() < BOX[0] + BOX[2]
+    assert (np.asarray(cells["x_pert_patch"]) != np.asarray(noisy)).any()
 
 
 def test_donor_rules():
