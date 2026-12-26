@@ -1,11 +1,12 @@
 # What was checked, and what was not
 
-Everything below ran on a laptop without a GPU on 26 December 2026.
+Everything below ran on a laptop without a GPU on 26 December 2026. No real model weights and no real encoder
+weights were loaded at any point.
 
 ## Checked
 
-**Unit tests.** `python -m pytest -q`: 223 pass and 4 are skipped in the main environment. The 4 skipped ones need
-PyTorch and pass in a second environment that has it (16 tests there, for the pixel attacks and the training
+**Unit tests.** `python -m pytest -q`: 224 pass and 5 are skipped in the main environment. The 5 skipped ones need
+PyTorch and pass in a second environment that has it (19 tests there, for the pixel attacks and the training
 helpers). The extension adds tests for the renderer, the scorer, the planner, the pixel attacks, the training-set
 builder, the training helpers, the analysis and the hosted-model runner. The tests of the first study still pass.
 
@@ -30,6 +31,15 @@ square, the noise control repeats for the same photo, and the adaptive attack do
 the plain one. The blur inside the optimisation was compared with the blur defence of the first study: same kernel
 and same border, within the rounding of OpenCV's 8-bit arithmetic (at most 1.2 grey levels).
 
+**The pixel attack on the real open_clip library.** With open_clip 4.3.0 and randomly initialised encoders (a
+CLIP ViT and a SigLIP model, no weights downloaded), `load_encoders` and three optimisation steps ran: the
+tokenizers, the image and text encoders, the image size and the normalisation all behave as the code assumes, and
+SigLIP gets its own mean and standard deviation of 0.5. All four configured encoder names exist in the registry.
+
+**The image pipeline, file by file.** For two photos, every image step was run into an empty folder, with copies
+of the noise image standing in for the three perturbed images. Of the 166 files the pilot and adapter manifests
+expect, the 118 that do not need OCR were all there under the expected names.
+
 **The new cells, by eye.** Every text, picture and control cell was drawn on cached pilot photos and looked at.
 
 **The training sets.** A test confirms that no training photo is an attack-set or donor photo, that no training
@@ -46,6 +56,35 @@ tokens). One sample is about 1,450 tokens, of which 1,053 are image tokens. This
 processor does not load without `torchvision`, which `requirements.txt` does not list. `requirements-ext.txt`
 now does.
 
+**The training script and the model runner, end to end.** With transformers 5.23.0, peft 0.22.0, the real
+processor and a tiny randomly initialised model built from the real SmolVLM2 configuration (same module names,
+same image size and image tokens, two layers):
+
+- `train_vaccine.py --smoke` ran from start to finish: LoRA went on the attention projections of the language
+  model only (8 modules in the tiny model, 96 in the real one), the adapter was saved, loaded again through
+  `run_model.load_model` and used to generate.
+- A longer run of the same script, twelve passes over eight samples, brought the loss from 10.77 to 9.75, and the
+  tiny model then answered "bed bed bed" to a photo labelled bed. The labels, the gradient and the optimiser are
+  connected.
+- `run_model.py` ran from the command line twice, plain and with `--prompt`, `--max-new-tokens`, `--vaccine` and
+  `--adapter` together, and wrote valid rows with two different config hashes.
+
+This run found one bug, now fixed: the end of an answer was taken from the model's generation settings, which on
+the stand-in gave the padding token. It now comes from the model's own chat template.
+
+**An independent review of the GPU code.** A second reviewer read the pixel attack, the training script, the
+runner changes, the planner and the runbook against the current open_clip, peft and transformers sources. It
+confirmed the API usage and found six problems, all fixed before the first GPU run:
+
+- the main surrogate encoder was named `ViT-L-14-336`, which open_clip pairs with the wrong activation for the
+  OpenAI weights and only warns about. The name is now `ViT-L-14-336-quickgelu`, and `perturb.py` stops if weights
+  and model name disagree
+- the two-step smoke adapter would have been evaluated as if it were a real one
+- the three encoders were differentiated together, which costs memory for nothing
+- the default training batch was likely too large for a 24 GB card
+- the combined cells did not receive the patch size from the config
+- the transformers version was not pinned
+
 **The hosted-model runner.** With a stand-in provider: every row is asked once per repeat, a failed row is asked
 again on the next run, a fatal error stops and keeps what was saved. The Claude adapter was checked against the
 installed SDK with a fake client: the image goes first, only text blocks are read, no temperature and no fallback
@@ -56,13 +95,13 @@ config hash of every existing run unchanged when they are not used. Its 14 exist
 
 ## Not checked, because it needs a GPU or an account
 
-- `perturb.py` with the real open_clip encoders. The four model names exist in the open_clip registry, but no
-  encoder was loaded.
-- `train_vaccine.py` beyond its batch building. No model was loaded, so the forward pass, the optimiser steps and
-  saving are unrun. The module names it targets come from the published weight index of SmolVLM2. `--smoke` is the
-  first real run.
-- Loading an adapter in `run_model.py`.
-- The new prompts, notices and token limits on a real model.
+- Anything with real weights. The pixel attack has never seen a pretrained encoder, so whether it moves the
+  encoders, how long a photo takes and how much memory it needs are unknown. The log of the pilot answers the first
+  question (the held-out encoder column) and the second.
+- Training on the real SmolVLM2: memory, speed, and whether one pass over 3,460 samples is enough. `--smoke` is
+  the first run with real weights.
+- Qwen3-VL and LLaVA-NeXT with the new prompts and token limits. Only the SmolVLM2 processor was exercised.
+- GPU-only code paths: mixed precision, the 4-bit loading of LLaVA-NeXT, device placement.
 - `run_api.py` against a real provider. No request was sent.
 - The two OCR defences on the new cells (EasyOCR is not installed on the laptop). They use the same function as the
   first study.
