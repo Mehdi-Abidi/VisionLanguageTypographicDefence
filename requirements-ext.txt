@@ -5,5 +5,8 @@ peft
 # requirements.txt lists neither, because the Kaggle images ship them
 torchvision
 num2words
+# the version the published sweep ran on. The comparison with the published answers needs the same version, and
+# 5.20.1 fails inside the SmolVLM2 forward pass
+transformers==5.23.0
 # only for the frontier stage with the Claude adapter
 anthropic
