@@ -1,5 +1,9 @@
 # Extra packages for the extension study (docs/extension). Install on top of requirements.txt.
 open_clip_torch
 peft
+# the SmolVLM2 processor will not load without torchvision, and uses num2words in some transformers versions.
+# requirements.txt lists neither, because the Kaggle images ship them
+torchvision
+num2words
 # only for the frontier stage with the Claude adapter
 anthropic
