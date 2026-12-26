@@ -158,7 +158,7 @@ a statement about this sample size and will be reported as such.
 The perturbation is a transfer attack. It is optimised on three public image encoders loaded with open_clip and
 is never given a gradient of a tested model:
 
-- `ViT-L-14-336 / openai`, the checkpoint that LLaVA-NeXT's vision tower started from. That tower was fine-tuned
+- `ViT-L-14-336-quickgelu / openai`, the checkpoint that LLaVA-NeXT's vision tower started from. That tower was fine-tuned
   afterwards, so the weights differ.
 - `ViT-SO400M-14-SigLIP-384 / webli`, the checkpoint SmolVLM2's tower started from. It also appears to have been
   trained further.
