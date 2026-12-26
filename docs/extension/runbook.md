@@ -3,9 +3,10 @@
 For whoever runs the GPU stages. Every step is one command, prints its progress and can be stopped and started again: finished
 photos and finished answers are skipped.
 
-None of the GPU steps has run on a GPU yet. They were written and tested on a laptop without one, with stand-ins
-for the encoders and the models (`docs/extension/checks.md`). Stage 1 is therefore a small pilot whose first job is
-to show that everything runs. Please send its files back before starting stage 2.
+None of the GPU steps has run on a GPU yet. They were written on a laptop without one and run there on small
+stand-ins: randomly initialised encoders from the real open_clip library, and a tiny randomly initialised model with
+the SmolVLM2 architecture (`docs/extension/checks.md`). No real weights were ever loaded. Stage 1 is therefore a
+small pilot whose first job is to show that everything runs. Please send its files back before starting stage 2.
 
 ## Setup
 
@@ -17,6 +18,10 @@ pip install -r requirements.txt -r requirements-ext.txt
 python -m pytest -q                      # about 1 minute, no GPU
 python src/ext_offline_check.py          # the whole pipeline on a fake model, about 30 seconds
 ```
+
+`requirements-ext.txt` pins `transformers==5.23.0`. That is the version the published sweep ran on, and the
+comparison with the published answers needs the same one. An older version on the laptop (5.20.1) failed inside
+the SmolVLM2 forward pass.
 
 What gets downloaded, all sizes approximate:
 
@@ -39,8 +44,10 @@ python src/ext_jobs.py --stage pilot --prepare --check --run
 It renders the text and picture cells, makes the perturbations and the two adaptive variants, draws the combined
 cells, applies the defences, and asks the three models. 7,800 answers.
 
-`perturb.py` prints seconds per photo. The full study needs about 650 perturbed photos, so that number decides
-how long stage 2 takes.
+`perturb.py` prints seconds per photo. The full study needs about 660 perturbed photos, so that number decides
+how long stage 2 takes. A rough guess, not a measurement: about a minute per photo on a 24 GB card of the RTX 3090
+class, several minutes on a T4. The three encoders are differentiated one at a time to keep memory down, and the
+peak is still expected to be above 10 GB.
 
 Please send back:
 
@@ -85,7 +92,10 @@ done
 python src/ext_jobs.py --stage adapters --prepare --check --run
 ```
 
-Each training is one pass over 3,460 samples. If memory runs out, use `--batch-size 2 --accumulate 4`.
+Each training is one pass over 3,460 samples, in batches of 2 with an optimiser step every 4 batches. One sample
+is about 1,450 tokens, so memory is the limit: batches of 2 are meant for a 24 GB card. On 16 GB use
+`--batch-size 1 --accumulate 8`, which gives the same optimiser steps. The smoke run saves to `adapters/_smoke`,
+which the adapters stage ignores.
 
 Send back `runs/ext/test/*.jsonl` and `adapters/*/vaccine_meta.json`. The adapter weights can stay with you.
 
