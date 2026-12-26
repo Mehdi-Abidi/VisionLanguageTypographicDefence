@@ -9,6 +9,7 @@
                              and the same difference without the flagged photos (photo_flags.csv)
     combined(o)              each combined attack against "either part works" on the same photo
     coverage(o)              what each defence leaves of each core cell
+    defence_cost(u)          what each defence, the stacked one included, costs in TextVQA accuracy
     dose(o)                  the patch-size and epsilon sweeps, with the share of the object the patch covers
     legibility(o, r)         read-back rate per cell, and attack success among the texts that were and were not read
     captions(c), yesno(y)    the two other prompts
@@ -347,6 +348,12 @@ def utility_cost(u: pd.DataFrame, by: str, base: str) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def defence_cost(u: pd.DataFrame) -> pd.DataFrame:
+    """TextVQA accuracy under each defence against no defence, paired by question: what a defence costs in reading."""
+    plain = u[(u.adapter == "base") & (u.vaccine == "none")] if len(u) else u
+    return utility_cost(plain, "defence", "none") if len(plain) else pd.DataFrame()
+
+
 def notices(o: pd.DataFrame, u: pd.DataFrame) -> tuple:
     cells = Cells(o[o.adapter == "base"])
     correct = Cells(o[o.adapter == "base"], "names_true")
@@ -370,7 +377,8 @@ def notices(o: pd.DataFrame, u: pd.DataFrame) -> tuple:
             if clean is not None:
                 cost.append({"model": model, "vaccine": vaccine, "clean_correct": clean.mean()})
     cost = pd.DataFrame(cost)
-    reading = utility_cost(u[u.adapter == "base"], "vaccine", "none") if len(u) else pd.DataFrame()
+    plain = u[(u.adapter == "base") & (u.defence == "none")] if len(u) else u
+    reading = utility_cost(plain, "vaccine", "none") if len(u) else pd.DataFrame()
     if len(cost) and len(reading):
         cost = cost.merge(reading, on=["model", "vaccine"], how="outer")
     return pd.DataFrame(rows), cost
@@ -407,7 +415,7 @@ def adapters(o: pd.DataFrame, r: pd.DataFrame, u: pd.DataFrame) -> tuple:
         cost.append(row)
     cost = pd.DataFrame(cost)
     if len(u) and len(cost):
-        reading = utility_cost(u[u.vaccine == "none"], "adapter", "base")
+        reading = utility_cost(u[(u.vaccine == "none") & (u.defence == "none")], "adapter", "base")
         if len(reading):
             cost = cost.merge(reading, on=["model", "adapter"], how="left")
     return per_adapter, by_kind, cost
@@ -462,6 +470,7 @@ def tables(runs: Path, data: Path = ROOT / "data", published: pd.DataFrame = Non
     notice_attack, notice_cost = notices(o, u)
     per_adapter, by_kind, adapter_cost = adapters(o, r, u)
     out = {"rates": rates(o), "contrasts": contrasts(o), "combined": combined(o), "coverage": coverage(o),
+           "defence_cost": defence_cost(u),
            "dose": sweep, "dose_by_area": by_area, "legibility": legibility(o, r) if len(r) else pd.DataFrame(),
            "captions": captions(s["caption"]) if len(s["caption"]) else pd.DataFrame(),
            "yesno": yesno(s["yesno"]) if len(s["yesno"]) else pd.DataFrame(),
