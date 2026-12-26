@@ -11,6 +11,9 @@ Usage:
 With --questions (a CSV with image_id and question, such as data/textvqa_set.csv) each row is asked
 its own question, written into --question-prompt, instead of the shared prompt. B8 uses this for
 TextVQA. The prompt template is part of the config hash, so these runs get their own hash.
+
+With --vaccine (see vaccines.py) a short notice about text inside images goes in front of the prompt, shared or
+per-question. It changes the prompt and so the config hash. Give such a run its own --out file.
 """
 import argparse
 import csv
@@ -23,6 +26,8 @@ from pathlib import Path
 
 import yaml
 from PIL import Image
+
+import vaccines
 
 KEY = ("image_id", "cell", "setting", "defence")
 QUESTION_PROMPT = "{question}\nAnswer the question using a single word or phrase."
@@ -162,6 +167,7 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--questions", type=Path, default=None)
     parser.add_argument("--question-prompt", default=QUESTION_PROMPT)
+    parser.add_argument("--vaccine", default="none", choices=sorted(vaccines.VACCINES))
     args = parser.parse_args()
 
     config, spec = load_config(args.config, args.model)
@@ -169,6 +175,7 @@ def main() -> None:
     if args.questions:
         config = {**config, "prompt": args.question_prompt}
         questions = read_questions(args.questions)
+    config = {**config, "prompt": vaccines.apply(args.vaccine, config["prompt"])}
     cfg = run_config(config, spec, args.seed)
     meta = {"model": spec["name"], "revision": spec["revision"][:12], "prompt": config["prompt"],
             "config_hash": config_hash(cfg), "seed": args.seed}
