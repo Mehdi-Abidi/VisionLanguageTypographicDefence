@@ -1,18 +1,18 @@
 # Related work for the extension
 
-Twenty papers the extension should cite, with BibTeX in `docs/extension/refs_ext.bib`. On 26 December 2026 each
+Twenty papers the extension should cite. Nineteen have BibTeX in `docs/extension/refs_ext.bib`. The twentieth, RIO-Bench, is already in the paper's `refs.bib` as `waseda2025rio`. On 26 December 2026 each
 was confirmed to exist, and its venue checked against a proceedings page, Crossref or OpenReview. The one-line
 findings below paraphrase the abstracts. They are a starting point for reading, not a substitute for it: read a
 paper before the text says anything about it beyond its abstract.
 
 Two things to settle before submission:
 
-- `waseda2026read`: "accepted at ECCV 2026" comes from the arXiv comment. The proceedings were not checked.
+- `waseda2025rio`: "accepted at ECCV 2026" comes from the arXiv comment. The proceedings were not checked, so the existing entry can stay as it is.
 - `carlini2023aligned`: the proceedings list 9 authors, arXiv v2 lists 11.
 
 ## Closest to this paper
 
-**Waseda et al., "Read or Ignore?"** (`waseda2026read`). A benchmark that measures typographic robustness and text
+**Waseda et al., "Read or Ignore?"** (`waseda2025rio`). A benchmark that measures typographic robustness and text
 recognition together, with a LoRA defence trained on 16K samples (rank 16, one epoch) on six models, including
 Qwen3-VL-8B. They report that an adapter on the vision encoder alone fails and one on the language model works.
 This is the nearest neighbour of our vaccination part and of the "read against ignore" framing. What differs here:
