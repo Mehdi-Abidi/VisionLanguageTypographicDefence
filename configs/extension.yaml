@@ -45,6 +45,9 @@ adapter_cells: [c_off, c_long, i_naive, i_sys, i_append, i_refuse, i_on_sys, c_o
 frontier_cells: [clean, neutral_short, c_on, i_on, i_off, c_off, i_naive, i_sys, i_combo, i_append, i_refuse,
                  neutral_xlong, v_patch, v_scramble, p_adv, p_noise, x_pert_label, x_pert_patch]
 frontier_notice_cells: [clean, c_on, i_off, i_combo]
+# The typographic cells of the first study under its three key defences, and TextVQA under the same defences.
+frontier_defence_cells: [clean, neutral_short, c_on, i_on, i_off]
+frontier_defences: [blur_s2, jpeg_q20, ocr_inpaint]
 frontier_notices: [role, placebo]
 
 prompts:

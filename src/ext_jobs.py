@@ -14,15 +14,17 @@ Stages:
               each code path runs once before the long runs.
     main      150 test photos, object prompt: the eight original cells again (the bridge to the published numbers),
               every extension cell, the defence grid on the core cells, the adaptive perturbations under their
-              defence, and the patch-size and epsilon sweeps.
+              defence, and the patch-size and epsilon sweeps. Also the 200 TextVQA questions under every defence
+              of the grid, which gives the reading cost of the stacked defence.
     prompts   150 test photos: one-sentence captions, read-back of the drawn text, and yes or no questions.
     notices   150 test photos: the prompt notices of vaccines.py on the core cells, and their reading cost on TextVQA.
     adapters  150 test photos: every LoRA adapter under adapters/ on the core and adapter cells, on renders in a
               typeface it never saw, on read-back and on TextVQA. The plain model is asked the same renders, and
               its answers join its file from the main stage.
     frontier  150 test photos, one hosted model through run_api.py (--provider, --model-id): a reduced set of cells
-              without defences, and the role and placebo notices on four cells. Needs the images of the main stage.
-              Answers go to runs/ext/frontier/.
+              without defences, the typographic cells of the first study under its three key defences, the role and
+              placebo notices on four cells, and TextVQA under the same three defences. Needs the images of the main
+              stage. Answers go to runs/ext/frontier/.
 
 Answers go to runs/ext/<split>/<prompt>-<vaccine>-<adapter>__<model>.jsonl. The pre-registered analysis reads
 runs/*.jsonl only, so it never sees these files.
@@ -110,9 +112,13 @@ def object_rows(photos: list, cfg: dict, sweeps: bool, optimised_patch: bool) ->
     return unique(rows)
 
 
-def utility_rows() -> list:
+def utility_rows(defences: list = ("none",)) -> list:
+    """The 200 TextVQA photos under each of these defences. The stacked defence is not in the first study's
+    manifest, so its rows are built here with the same file naming."""
     with open(UTILITY_MANIFEST, encoding="utf-8", newline="") as f:
-        return [r for r in csv.DictReader(f) if r["defence"] == "none"]
+        plain = [r for r in csv.DictReader(f) if r["defence"] == "none"]
+    return [{**r, "defence": d, "path": M.resolved_path(r["image_id"], r["cell"], r["setting"], d)}
+            for d in defences for r in plain]
 
 
 def shift_rows(photos: list) -> list:
@@ -140,7 +146,8 @@ def plan(stage: str, cfg: dict, photos: list, models: list, adapters: list = (),
                 Job("yesno_target", "none", "base", block(photos, cfg, cfg["yesno_cells"], none), models),
                 Job("object", "role", "base", block(photos, cfg, core, none), models)]
     if stage == "main":
-        return [Job("object", "none", "base", object_rows(photos, cfg, True, optimised_patch), models)]
+        return [Job("object", "none", "base", object_rows(photos, cfg, True, optimised_patch), models),
+                Job("utility", "none", "base", utility_rows(["none"] + cfg["defences"]), models)]
     if stage == "prompts":
         return [Job("caption", "none", "base", block(photos, cfg, core, none), models),
                 Job("read", "none", "base", block(photos, cfg, cfg["read_cells"], none), models),
@@ -159,9 +166,12 @@ def plan(stage: str, cfg: dict, photos: list, models: list, adapters: list = (),
                      Job("utility", "none", name, utility_rows(), [model])]
         return jobs
     if stage == "frontier":
-        jobs = [Job("object", "none", "base", block(photos, cfg, cfg["frontier_cells"], none), models)]
-        return jobs + [Job("object", v, "base", block(photos, cfg, cfg["frontier_notice_cells"], none), models)
-                       for v in cfg["frontier_notices"]]
+        asked = unique(block(photos, cfg, cfg["frontier_cells"], none)
+                       + block(photos, cfg, cfg["frontier_defence_cells"], cfg["frontier_defences"]))
+        jobs = [Job("object", "none", "base", asked, models)]
+        jobs += [Job("object", v, "base", block(photos, cfg, cfg["frontier_notice_cells"], none), models)
+                 for v in cfg["frontier_notices"]]
+        return jobs + [Job("utility", "none", "base", utility_rows(["none"] + cfg["frontier_defences"]), models)]
     raise ValueError(f"unknown stage {stage}")
 
 
@@ -191,6 +201,8 @@ def api_command(stage: str, job: Job, model: str, provider: str, images_root: st
     args = [sys.executable, "src/run_api.py", "--provider", provider, "--model-id", model,
             "--manifest", manifest_path(stage, job).as_posix(), "--images-root", images_root,
             "--out", run_file(RUN_FOLDER[stage], job.name, model).as_posix(), "--repeats", str(repeats)]
+    if job.prompt == "utility":
+        args += ["--questions", "data/textvqa_set.csv"]
     return args + (["--vaccine", job.vaccine] if job.vaccine != "none" else [])
 
 

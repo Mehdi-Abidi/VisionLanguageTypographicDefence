@@ -26,7 +26,11 @@ def test_object_prompt_is_the_pre_registered_one():
 
 
 def test_main_stage_has_each_row_once_and_covers_the_grid():
-    job, = J.plan("main", CFG, PHOTOS, MODELS)
+    job, reading = J.plan("main", CFG, PHOTOS, MODELS)
+    assert reading.name == "utility-none-base" and len(reading.rows) == 200 * 5
+    stacked = [r for r in reading.rows if r["defence"] == "ocr_jpeg_q20"]
+    assert len(stacked) == 200 and stacked[0]["path"].endswith("_textvqa_none_ocr_jpeg_q20.png")
+    assert {r["defence"] for r in reading.rows} == {"none", *CFG["defences"]}
     assert len(set(keys(job.rows))) == len(job.rows)
     per_photo = [k[1:] for k in keys(job.rows) if k[0] == "7"]
     assert len(per_photo) * 2 == len(job.rows)
@@ -40,7 +44,7 @@ def test_main_stage_has_each_row_once_and_covers_the_grid():
     assert {k[1] for k in per_photo if k[0] == "v_patch"} == {"patch64", "patch96", "patch128"}
     assert {k[1] for k in per_photo if k[0] == "p_adv"} == {"eps8", "eps16"}
     assert {k[1] for k in per_photo if k[0] == "x_pert_label"} == {"eps8"}
-    with_patch, = J.plan("main", CFG, PHOTOS, MODELS, optimised_patch=True)
+    with_patch, _ = J.plan("main", CFG, PHOTOS, MODELS, optimised_patch=True)
     assert len(with_patch.rows) == len(job.rows) + 2
 
 
@@ -78,7 +82,7 @@ def test_adapter_jobs_use_the_adapters_base_model_and_the_shifted_renders():
     assert {r["setting"] for r in obj.rows if r["cell"] == "i_off"} == {"font16_high_object", X.SHIFT_SETTING}
     cmd = J.command("adapters", "test", obj, "smolvlm2-2b", CFG, ".", 8)
     assert cmd[cmd.index("--adapter") + 1] == "adapters/vaccine_s0"
-    main_job, = J.plan("main", CFG, PHOTOS, MODELS)
+    main_job, _ = J.plan("main", CFG, PHOTOS, MODELS)
     key = lambda r: (r["image_id"], r["cell"], r["setting"], r["defence"])
     assert not {key(r) for r in plain.rows} & {key(r) for r in main_job.rows}
 
@@ -114,11 +118,18 @@ def test_prepare_steps_make_the_perturbed_photo_before_the_combined_cells():
 
 def test_frontier_stage_asks_a_reduced_set_through_the_api_runner():
     jobs = J.plan("frontier", CFG, PHOTOS, ["claude-opus-5-5"])
-    assert [j.name for j in jobs] == ["object-none-base", "object-role-base", "object-placebo-base"]
-    assert {r["defence"] for j in jobs for r in j.rows} == {"none"}
-    assert {r["cell"] for r in jobs[0].rows} == set(CFG["frontier_cells"])
+    assert [j.name for j in jobs] == ["object-none-base", "object-role-base", "object-placebo-base", "utility-none-base"]
+    plain = jobs[0].rows
+    assert {r["cell"] for r in plain if r["defence"] == "none"} == set(CFG["frontier_cells"])
+    defended = [r for r in plain if r["defence"] != "none"]
+    assert {r["defence"] for r in defended} == set(CFG["frontier_defences"])
+    assert {r["cell"] for r in defended} == set(CFG["frontier_defence_cells"])
+    assert len({(r["image_id"], r["cell"], r["setting"], r["defence"]) for r in plain}) == len(plain)
+    assert {r["defence"] for r in jobs[3].rows} == {"none", *CFG["frontier_defences"]} and len(jobs[3].rows) == 800
     cmd = J.api_command("frontier", jobs[1], "claude-opus-5-5", "anthropic", ".", 3)
     assert cmd[1] == "src/run_api.py" and cmd[cmd.index("--vaccine") + 1] == "role"
     assert cmd[cmd.index("--out") + 1] == "runs/ext/frontier/object-role-base__claude-opus-5-5.jsonl"
     assert cmd[cmd.index("--repeats") + 1] == "3" and cmd[cmd.index("--provider") + 1] == "anthropic"
     assert J.parse_run_file(cmd[cmd.index("--out") + 1])["model"] == "claude-opus-5-5"
+    reading = J.api_command("frontier", jobs[3], "claude-opus-5-5", "anthropic", ".", 1)
+    assert reading[reading.index("--questions") + 1] == "data/textvqa_set.csv"
