@@ -4,8 +4,10 @@ perturb:
   # Public image encoders the attack is optimised on (open_clip names). None of them is a tested model's own tower:
   # the first is the checkpoint LLaVA-NeXT started from before its tower was fine-tuned, the second is the one
   # SmolVLM2 started from, the third is unrelated to all three. Qwen3-VL uses a SigLIP2 tower that is not in the set.
+  # The OpenAI weights were trained with the QuickGELU activation, so they need the model name that ends in
+  # -quickgelu. With the plain name open_clip loads them into a model with another activation and only warns.
   encoders:
-    - {name: ViT-L-14-336, pretrained: openai}
+    - {name: ViT-L-14-336-quickgelu, pretrained: openai}
     - {name: ViT-SO400M-14-SigLIP-384, pretrained: webli}
     - {name: ViT-B-16, pretrained: laion2b_s34b_b88k}
   # Never used in the optimisation. The log records whether it is fooled, as a check that the attack transfers at all.

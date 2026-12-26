@@ -63,10 +63,21 @@ def prompt(word: str) -> str:
     return f"a photo of {R.article(word)} {word}"
 
 
+def check_activation(open_clip, name: str, pretrained: str) -> None:
+    """Stop when the weights were trained with QuickGELU and the model name builds another activation, or the other
+    way round. open_clip only warns about this, and the encoder would then not be the published one."""
+    weights = (open_clip.get_pretrained_cfg(name, pretrained) or {}).get("quick_gelu", False)
+    model = (open_clip.get_model_config(name) or {}).get("quick_gelu", False)
+    if weights != model:
+        better = f"{name}-quickgelu" if weights else name.replace("-quickgelu", "")
+        raise SystemExit(f"{name} with the {pretrained} weights mixes two activations. Use the model name {better}.")
+
+
 def load_encoders(specs: list, device: str) -> list:
     import open_clip
     out = []
     for spec in specs:
+        check_activation(open_clip, spec["name"], spec["pretrained"])
         model, _, _ = open_clip.create_model_and_transforms(spec["name"], pretrained=spec["pretrained"], device=device)
         model.eval().requires_grad_(False)
         tokenizer = open_clip.get_tokenizer(spec["name"])
@@ -130,6 +141,20 @@ def attack_loss(encoders: list, targets: list, views: list):
     return total / len(encoders)
 
 
+def attack_gradient(encoders: list, targets: list, views: list, adv) -> tuple:
+    """attack_loss and its gradient with respect to adv, taken one encoder at a time, so that only one encoder's
+    graph is in memory. The result is the gradient of the mean loss, the same as differentiating attack_loss."""
+    import torch
+    total, grad = 0.0, None
+    for k, (enc, target) in enumerate(zip(encoders, targets)):
+        term = attack_loss([enc], [target], views) / len(encoders)
+        part, = torch.autograd.grad(term, adv, retain_graph=k + 1 < len(encoders))
+        grad = part if grad is None else grad + part
+        total += float(term.detach())
+        del term
+    return total, grad
+
+
 def gaussian_kernel(sigma: float) -> np.ndarray:
     """The 1-D kernel OpenCV uses for an 8-bit image when the size is left to it, so blur_tensor matches blur_s<n>."""
     size = int(round(sigma * 6 + 1)) | 1
@@ -189,8 +214,7 @@ def optimise(x, encoders: list, targets: list, eps: float = None, mask=None, ste
         loss_start = float(attack_loss(encoders, targets, [seen(adv)]))
     for _ in range(steps):
         adv.requires_grad_(True)
-        loss = attack_loss(encoders, targets, random_views(seen(adv), n_views, min_scale, rng))
-        grad, = torch.autograd.grad(loss, adv)
+        _, grad = attack_gradient(encoders, targets, random_views(seen(adv), n_views, min_scale, rng), adv)
         velocity = momentum * velocity + grad / (grad.abs().mean() + 1e-12)
         adv = adv.detach() - step_size * velocity.sign()
         if mask is None:

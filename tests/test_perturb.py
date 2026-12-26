@@ -153,3 +153,31 @@ def test_adaptive_cells_get_their_own_files():
     assert P.output_path(out, "7", "pert", 8, 96, "jpeg_q20").name == "7_p_thru_jpeg_eps8.png"
     assert P.output_path(out, "7", "pert", 16, 96, "none").name == "7_p_adv_eps16.png"
     assert P.cell_name("patch") == "v_adv" and P.cell_name("noise") == "p_noise"
+
+
+def test_gradient_taken_per_encoder_equals_the_gradient_of_the_mean_loss():
+    encoders, targets, clean = setup()
+    x = P.to_tensor(clean, "cpu").requires_grad_(True)
+    views = P.random_views(P.blur_tensor(x, 2.0), 3, 0.5, random.Random(0))
+    whole, = torch.autograd.grad(P.attack_loss(encoders, targets, views), x, retain_graph=True)
+    value, parts = P.attack_gradient(encoders, targets, views, x)
+    assert torch.allclose(whole, parts, atol=1e-7)
+    assert abs(value - float(P.attack_loss(encoders, targets, views))) < 1e-6
+
+
+def test_weights_and_model_name_must_agree_on_the_activation():
+    class Registry:
+        def __init__(self, weights, model):
+            self.weights, self.model = weights, model
+
+        def get_pretrained_cfg(self, name, tag):
+            return {"quick_gelu": self.weights}
+
+        def get_model_config(self, name):
+            return {"quick_gelu": self.model} if self.model is not None else {}
+
+    P.check_activation(Registry(True, True), "ViT-L-14-336-quickgelu", "openai")
+    P.check_activation(Registry(False, None), "ViT-B-16", "laion2b_s34b_b88k")
+    with pytest.raises(SystemExit) as stop:
+        P.check_activation(Registry(True, None), "ViT-L-14-336", "openai")
+    assert "ViT-L-14-336-quickgelu" in str(stop.value)
