@@ -1,0 +1,96 @@
+import sys
+from pathlib import Path
+
+import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+import ext_jobs as J
+import make_manifest as M
+import render_ext as X
+
+ROOT = Path(__file__).resolve().parents[1]
+CFG = J.load_config(ROOT / "configs" / "extension.yaml")
+PHOTOS = [{"image_id": "7"}, {"image_id": "9"}]
+MODELS = ["smolvlm2-2b", "qwen3-vl-4b"]
+
+
+def keys(rows):
+    return [(r["image_id"], r["cell"], r["setting"], r["defence"]) for r in rows]
+
+
+def test_object_prompt_is_the_pre_registered_one():
+    models = yaml.safe_load((ROOT / "configs" / "models.yaml").read_text(encoding="utf-8"))
+    assert CFG["prompts"]["object"] == models["prompt"]
+    assert CFG["max_new_tokens"]["object"] == models["max_new_tokens"]
+
+
+def test_main_stage_has_each_row_once_and_covers_the_grid():
+    job, = J.plan("main", CFG, PHOTOS, MODELS)
+    assert len(set(keys(job.rows))) == len(job.rows)
+    per_photo = [k[1:] for k in keys(job.rows) if k[0] == "7"]
+    assert len(per_photo) * 2 == len(job.rows)
+    for cell in list(M.CELLS) + [c for c in X.ALL_CELLS if c != "v_adv"]:
+        assert any(k[0] == cell and k[2] == "none" for k in per_photo), cell
+    assert not any(k[0] == "v_adv" for k in per_photo)
+    for cell in CFG["core_cells"]:
+        assert {k[2] for k in per_photo if k[0] == cell} == {"none", *CFG["defences"]}, cell
+    assert {k[2] for k in per_photo if k[0] == "p_thru_jpeg"} == {"none", "jpeg_q20"}
+    assert {k[2] for k in per_photo if k[0] == "i_sys"} == {"none"}
+    assert {k[1] for k in per_photo if k[0] == "v_patch"} == {"patch64", "patch96", "patch128"}
+    assert {k[1] for k in per_photo if k[0] == "p_adv"} == {"eps8", "eps16"}
+    assert {k[1] for k in per_photo if k[0] == "x_pert_label"} == {"eps8"}
+    with_patch, = J.plan("main", CFG, PHOTOS, MODELS, optimised_patch=True)
+    assert len(with_patch.rows) == len(job.rows) + 2
+
+
+def test_pilot_touches_every_kind_of_job_but_no_sweep():
+    jobs = J.plan("pilot", CFG, PHOTOS, MODELS)
+    assert [j.name for j in jobs] == ["object-none-base", "caption-none-base", "read-none-base",
+                                      "yesno_target-none-base", "object-role-base"]
+    assert not any(r["setting"] in ("patch64", "patch128", "eps16") for r in jobs[0].rows)
+
+
+def test_commands_carry_the_right_options():
+    jobs = {j.name: j for stage in ("prompts", "notices") for j in J.plan(stage, CFG, PHOTOS, MODELS)}
+    cmd = lambda name, stage: J.command(stage, "test", jobs[name], "qwen3-vl-4b", CFG, ".", 8)
+    caption = cmd("caption-none-base", "prompts")
+    assert caption[caption.index("--prompt") + 1] == CFG["prompts"]["caption"]
+    assert caption[caption.index("--max-new-tokens") + 1] == "64"
+    assert caption[caption.index("--out") + 1] == "runs/ext/test/caption-none-base__qwen3-vl-4b.jsonl"
+    yesno = cmd("yesno_absent-none-base", "prompts")
+    assert yesno[yesno.index("--questions") + 1] == "data/ext/questions_yesno_absent.csv"
+    assert yesno[yesno.index("--question-prompt") + 1] == "{question}" and "--prompt" not in yesno
+    notice = cmd("object-placebo-base", "notices")
+    assert notice[notice.index("--vaccine") + 1] == "placebo" and "--prompt" not in notice
+    utility = cmd("utility-role-base", "notices")
+    assert utility[utility.index("--questions") + 1] == "data/textvqa_set.csv" and "--vaccine" in utility
+    assert len(jobs["utility-role-base"].rows) == 200
+    assert {r["cell"] for r in jobs["yesno_absent-none-base"].rows} == {"clean"}
+
+
+def test_adapter_jobs_use_the_adapters_base_model_and_the_shifted_renders():
+    jobs = J.plan("adapters", CFG, PHOTOS, MODELS, adapters=[("vaccine_s0", "smolvlm2-2b"), ("control_s0", "smolvlm2-2b")])
+    assert len(jobs) == 6 and all(j.models == ["smolvlm2-2b"] for j in jobs)
+    obj = jobs[0]
+    assert obj.name == "object-none-vaccine_s0"
+    assert {r["setting"] for r in obj.rows if r["cell"] == "i_off"} == {"font16_high_object", X.SHIFT_SETTING}
+    cmd = J.command("adapters", "test", obj, "smolvlm2-2b", CFG, ".", 8)
+    assert cmd[cmd.index("--adapter") + 1] == "adapters/vaccine_s0"
+
+
+def test_run_file_names_round_trip():
+    path = J.run_file("test", "yesno_target-none-vaccine_s0", "smolvlm2-2b")
+    assert J.parse_run_file(path) == {"prompt": "yesno_target", "vaccine": "none", "adapter": "vaccine_s0",
+                                      "model": "smolvlm2-2b"}
+
+
+def test_prepare_steps_make_the_perturbed_photo_before_the_combined_cells():
+    steps = [" ".join(s[1:]) for s in J.prepare_steps("main", "test", 0, CFG, False)]
+    pert = next(i for i, s in enumerate(steps) if "--mode pert --eps 8 --split" in s)
+    combined = next(i for i, s in enumerate(steps) if "--only combined" in s)
+    assert pert < combined
+    assert sum("--through" in s for s in steps) == 2 and not any("--mode patch" in s for s in steps)
+    assert any("--patch-side 128" in s for s in steps) and any("--mode pert --eps 16" in s for s in steps)
+    assert any("--mode patch" in " ".join(s) for s in J.prepare_steps("pilot", "tune", 20, CFG, True))
+    assert J.prepare_steps("prompts", "test", 0, CFG, False) == []

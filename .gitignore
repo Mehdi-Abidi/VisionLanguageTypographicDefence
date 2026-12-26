@@ -28,3 +28,7 @@ kaggle.json
 # editors
 .vscode/
 .idea/
+
+# extension study: manifests are rewritten by src/ext_jobs.py, adapters are large
+manifests/ext/
+adapters/
