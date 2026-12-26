@@ -1,0 +1,3 @@
+# Extra packages for the extension study (docs/extension). Install on top of requirements.txt.
+open_clip_torch
+peft
