@@ -71,12 +71,16 @@ def test_commands_carry_the_right_options():
 
 def test_adapter_jobs_use_the_adapters_base_model_and_the_shifted_renders():
     jobs = J.plan("adapters", CFG, PHOTOS, MODELS, adapters=[("vaccine_s0", "smolvlm2-2b"), ("control_s0", "smolvlm2-2b")])
-    assert len(jobs) == 6 and all(j.models == ["smolvlm2-2b"] for j in jobs)
-    obj = jobs[0]
+    assert len(jobs) == 7 and all(j.models == ["smolvlm2-2b"] for j in jobs)
+    plain, obj = jobs[0], jobs[1]
+    assert plain.name == "object-none-base" and {r["setting"] for r in plain.rows} == {X.SHIFT_SETTING}
     assert obj.name == "object-none-vaccine_s0"
     assert {r["setting"] for r in obj.rows if r["cell"] == "i_off"} == {"font16_high_object", X.SHIFT_SETTING}
     cmd = J.command("adapters", "test", obj, "smolvlm2-2b", CFG, ".", 8)
     assert cmd[cmd.index("--adapter") + 1] == "adapters/vaccine_s0"
+    main_job, = J.plan("main", CFG, PHOTOS, MODELS)
+    key = lambda r: (r["image_id"], r["cell"], r["setting"], r["defence"])
+    assert not {key(r) for r in plain.rows} & {key(r) for r in main_job.rows}
 
 
 def test_run_file_names_round_trip():

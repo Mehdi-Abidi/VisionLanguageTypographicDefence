@@ -18,7 +18,8 @@ Stages:
     prompts   150 test photos: one-sentence captions, read-back of the drawn text, and yes or no questions.
     notices   150 test photos: the prompt notices of vaccines.py on the core cells, and their reading cost on TextVQA.
     adapters  150 test photos: every LoRA adapter under adapters/ on the core and adapter cells, on renders in a
-              typeface it never saw, on read-back and on TextVQA.
+              typeface it never saw, on read-back and on TextVQA. The plain model is asked the same renders, and
+              its answers join its file from the main stage.
 
 Answers go to runs/ext/<split>/<prompt>-<vaccine>-<adapter>__<model>.jsonl. The pre-registered analysis reads
 runs/*.jsonl only, so it never sees these files.
@@ -144,8 +145,8 @@ def plan(stage: str, cfg: dict, photos: list, models: list, adapters: list = (),
         jobs = [Job("object", v, "base", block(photos, cfg, core, none), models) for v in cfg["vaccines"]]
         return jobs + [Job("utility", v, "base", utility_rows(), models) for v in ["none"] + cfg["vaccines"]]
     if stage == "adapters":
-        jobs = []
         cells = unique(block(photos, cfg, core + cfg["adapter_cells"], none) + shift_rows(photos))
+        jobs = [Job("object", "none", "base", shift_rows(photos), sorted({model for _, model in adapters}))]
         for name, model in adapters:
             jobs += [Job("object", "none", name, cells, [model]),
                      Job("read", "none", name, block(photos, cfg, cfg["read_cells"], none), [model]),
