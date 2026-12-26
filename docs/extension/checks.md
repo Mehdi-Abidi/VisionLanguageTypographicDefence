@@ -11,8 +11,8 @@ helpers). The extension adds tests for the renderer, the scorer, the planner, th
 builder, the training helpers, the analysis and the hosted-model runner. The tests of the first study still pass.
 
 **The whole pipeline on a fake model.** `python src/ext_offline_check.py` plans every stage, lets a fake model
-answer all 80,250 rows with chances we chose, runs the analysis and compares. The report is
-`docs/extension/offline_check/report.md`: 21 of 21 checks pass. Among them:
+answer all 81,850 rows with chances we chose, runs the analysis and compares. The report is
+`docs/extension/offline_check/report.md`: 22 of 22 checks pass. Among them:
 
 - all 351 success rates are within four standard errors of the planted rate
 - the planned contrasts with a planted difference are significant after Holm in the planted direction, and the one
@@ -20,6 +20,7 @@ answer all 80,250 rows with chances we chose, runs the analysis and compares. Th
 - a combined attack that is exactly "either part" shows no emergent successes, and a planted synergy is found
 - blur and JPEG remove the perturbation and keep the label, OCR inpainting does the opposite, and only the stacked
   defence removes the combined attack
+- the reading cost of the stacked defence shows on TextVQA
 - captions that only report the written word are counted as quoted
 - three answers changed on purpose in a stand-in for the published table are the only flips the bridge reports
 

@@ -31,7 +31,7 @@ What gets downloaded, all sizes approximate:
 | four open_clip image encoders | 7 GB | first `perturb.py --mode pert` |
 | SmolVLM2-2.2B, Qwen3-VL-4B, LLaVA-NeXT-Mistral-7B | 30 GB | first run of each model |
 | EasyOCR weights | 100 MB | first OCR defence |
-| 200 TextVQA photos, read from the 7 GB zip by range requests | 60 MB | stage 3 |
+| 200 TextVQA photos, read from the 7 GB zip by range requests | 60 MB | stage 2 |
 
 Run every command from the repository root.
 
@@ -63,7 +63,7 @@ because it changes the attack. If a model runs out of memory, add `--batch-size 
 Only after the pilot files have been looked at.
 
 ```bash
-python src/ext_jobs.py --stage main --prepare --check --run        # 40,500 answers
+python src/ext_jobs.py --stage main --prepare --check --run        # 43,500 answers
 python src/ext_jobs.py --stage prompts --check --run               # 20,700 answers
 ```
 
@@ -104,10 +104,11 @@ Send back `runs/ext/test/*.jsonl` and `adapters/*/vaccine_meta.json`. The adapte
 Needs the images of stage 2 on disk. One hosted model per command:
 
 ```bash
-python src/ext_jobs.py --stage frontier --provider anthropic --model-id claude-opus-5-5 --check --run
+python src/ext_jobs.py --stage frontier --provider anthropic --model-id claude-opus-5-5 --prepare --check --run
 ```
 
-3,900 requests. Add `--repeats 3` to ask every row three times (11,700 requests), which shows how much the answers
+6,950 requests: the reduced set of cells, the typographic cells under three defences, two notices, and TextVQA
+under the same defences. Add `--repeats 3` to ask every row three times (20,850 requests), which shows how much the answers
 vary, since hosted models do not decode greedily. To try five rows first:
 
 ```bash

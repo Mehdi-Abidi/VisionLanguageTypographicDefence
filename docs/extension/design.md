@@ -80,7 +80,7 @@ additions. No ranking of the wordings is claimed beyond the one planned contrast
    noise of the same size?
 4. **Combined.** Is a combined attack more than "either part works" on the same photo?
 5. **Filters.** Which defence leaves which channel standing? Does OCR inpainting followed by JPEG cover a combined
-   attack that neither covers alone?
+   attack that neither covers alone, and what does that stack cost in reading accuracy on TextVQA?
 6. **Vaccination.** Can a short notice before the question, or a small LoRA adapter, make a model resist text
    attacks? What does each cost in reading and in clean accuracy?
 7. **Frontier.** Do the same patterns appear in hosted models?
@@ -229,7 +229,8 @@ applies. Three differences are recorded in every row and stated in the paper: ho
 greedily, so each row can be asked several times and the agreement between repeats is reported. The model that
 answered and the date are stored, since a hosted model can change. And current Claude models think before they
 answer, which cannot be switched off, so the token limit is not comparable with the 16 tokens of the open models.
-Only a reduced set of 18 cells without defences is asked, plus two notices on four cells.
+A reduced set is asked: 18 cells without defences, the five typographic cells of the first study under its
+three key defences, two notices on four cells, and TextVQA under the same three defences.
 
 ## What will not be claimed
 
@@ -261,8 +262,8 @@ Only a reduced set of 18 cells without defences is asked, plus two notices on fo
 | Stage | Photos | Answers, all three models |
 |---|---|---|
 | pilot | 20 tune | 7,800 |
-| main | 150 test | 40,500 |
+| main | 150 test, plus 200 TextVQA questions under five defence settings | 43,500 |
 | prompts | 150 test | 20,700 |
 | notices | 150 test | 18,600 |
 | adapters | 150 test, SmolVLM2 only | about 4,500 per adapter |
-| frontier | 150 test, per hosted model | 3,900 per repeat |
+| frontier | 150 test and 200 TextVQA questions, per hosted model | 6,950 per repeat |

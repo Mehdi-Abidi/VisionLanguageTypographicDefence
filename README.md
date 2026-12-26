@@ -78,7 +78,7 @@ A model can be led to a wrong answer through its image in four ways. It can **re
 | E3. More questions | A one-sentence caption, a read-back of the drawn text, and yes or no questions about the target, the true class and an absent class | `src/make_ext_questions.py`, `src/score_ext.py` |
 | E4. Frontier models | Hosted models asked the same rows in the same format, with repeats | `src/run_api.py`, `src/api_anthropic.py` |
 | E5. Analysis | Eight planned contrasts with exact McNemar tests and Holm correction, each combined attack against "either part works" on the same photo, what each defence leaves of each channel, sweeps, legibility, and a bridge to the published answers | `src/analysis_ext.py`, `src/figs_ext.py` |
-| Offline check | A fake model with planted effects answers all 80,250 planned rows and the analysis has to report the planted numbers back. 21 of 21 checks pass | `src/fake_ext_runs.py`, `src/ext_offline_check.py` |
+| Offline check | A fake model with planted effects answers all 81,850 planned rows and the analysis has to report the planted numbers back. 22 of 22 checks pass | `src/fake_ext_runs.py`, `src/ext_offline_check.py` |
 
 One planner writes the manifests, makes the images and runs each stage:
 
@@ -86,7 +86,7 @@ One planner writes the manifests, makes the images and runs each stage:
 pip install -r requirements.txt -r requirements-ext.txt
 python src/ext_offline_check.py                              # no GPU: the whole pipeline on a fake model
 python src/ext_jobs.py --stage pilot --prepare --check --run   # GPU: 20 tune photos, every code path once
-python src/ext_jobs.py --stage main --prepare --check --run    # GPU: 150 test photos, 40,500 answers
+python src/ext_jobs.py --stage main --prepare --check --run    # GPU: 150 test photos, 43,500 answers
 python src/analysis_ext.py --runs runs/ext/test --out results/ext
 ```
 
