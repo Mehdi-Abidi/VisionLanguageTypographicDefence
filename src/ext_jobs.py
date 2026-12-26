@@ -192,9 +192,10 @@ def api_command(stage: str, job: Job, model: str, provider: str, images_root: st
     return args + (["--vaccine", job.vaccine] if job.vaccine != "none" else [])
 
 
-def prepare_steps(stage: str, split: str, n: int, cfg: dict, optimised_patch: bool) -> list:
+def prepare_steps(stage: str, split: str, n: int, cfg: dict, optimised_patch: bool, images_root: str = ".") -> list:
     """The image-making commands of a stage, in the order they depend on each other."""
-    py, where = sys.executable, ["--split", split, "--n", str(n)]
+    py = sys.executable
+    where = ["--split", split, "--n", str(n), "--out", (Path(images_root) / "images").as_posix()]
     c = cfg["cells"]
     eps, side = str(c["eps"]), str(c["patch_side"])
     steps = []
@@ -273,7 +274,7 @@ def main() -> None:
     print(f"stage {args.stage}: {len(photos)} photos, {len(jobs)} jobs, {answers} answers in all")
 
     if args.prepare:
-        for step in prepare_steps(args.stage, split, n, cfg, args.optimised_patch):
+        for step in prepare_steps(args.stage, split, n, cfg, args.optimised_patch, args.images_root):
             print("+", " ".join(step[1:]))
             subprocess.run(step, check=True)
         if any(job.prompt == "utility" for job in jobs):

@@ -98,6 +98,9 @@ def test_prepare_steps_make_the_perturbed_photo_before_the_combined_cells():
     assert any("--patch-side 128" in s for s in steps) and any("--mode pert --eps 16" in s for s in steps)
     assert any("--mode patch" in " ".join(s) for s in J.prepare_steps("pilot", "tune", 20, CFG, True))
     assert J.prepare_steps("prompts", "test", 0, CFG, False) == []
+    elsewhere = [" ".join(step[1:]) for step in J.prepare_steps("pilot", "tune", 20, CFG, False, "/data/run1")]
+    assert all("--out /data/run1/images" in step for step in elsewhere)
+    assert all("--out images" in step for step in steps)
 
 
 def test_frontier_stage_asks_a_reduced_set_through_the_api_runner():
