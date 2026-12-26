@@ -1,0 +1,87 @@
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+import analysis_ext as A
+import ext_offline_check as C
+import fake_ext_runs as F
+
+
+def series(values):
+    return pd.Series(values, index=range(len(values)), dtype=float)
+
+
+def test_paired_reports_rates_discordant_pairs_and_an_exact_p():
+    a, b = series([1, 1, 1, 1, 1, 1, 0, 0]), series([0, 0, 0, 0, 0, 0, 0, 1])
+    clusters = pd.Series(list("aabbccdd"))
+    out = A.paired(a, b, clusters)
+    assert out["n"] == 8 and out["a_only"] == 6 and out["b_only"] == 1
+    assert abs(out["diff"] - 0.625) < 1e-9 and out["lo"] <= 0.625 <= out["hi"]
+    assert abs(out["p"] - 2 * 8 / 2 ** 7) < 1e-9
+    assert A.paired(None, b, clusters) == {"n": 0}
+
+
+def test_paired_uses_only_the_photos_both_sides_have():
+    a = pd.Series([1.0, 1.0, 0.0], index=[1, 2, 3])
+    b = pd.Series([0.0, 1.0], index=[2, 9])
+    out = A.paired(a, b, pd.Series(["x", "y", "z", "w"], index=[1, 2, 3, 9]))
+    assert out["n"] == 1 and out["rate_a"] == 1 and out["rate_b"] == 0
+
+
+def test_bootstrap_keeps_photos_with_the_same_target_together():
+    a = np.array([1, 1, 1, 1, 0, 0, 0, 0], float)
+    b = np.zeros(8)
+    one_cluster = A.boot_interval(a, b, np.array(["t"] * 8))
+    assert one_cluster == (0.5, 0.5)
+    by_photo = A.boot_interval(a, b, np.arange(8))
+    by_half = A.boot_interval(a, b, np.array(["p"] * 4 + ["q"] * 4))
+    assert by_half[1] - by_half[0] > by_photo[1] - by_photo[0]
+
+
+def test_either_cell_is_the_per_photo_maximum():
+    frame = pd.DataFrame({
+        "model": "m", "adapter": "base", "vaccine": "none", "defence": "none",
+        "cell": ["c_on"] * 3 + ["p_adv"] * 3, "setting": ["font16_high_object"] * 3 + ["eps8"] * 3,
+        "image_id": [1, 2, 3, 1, 2, 3], "success": [1, 0, 0, 0, 0, 1], "on_topic_target": "cat"})
+    cells = A.Cells(frame)
+    assert cells.get("m", ("c_on", "p_adv")).tolist() == [1, 0, 1]
+    assert cells.get("m", "x_pert_label") is None and cells.get("m", ("c_on", "x_pert_label")) is None
+
+
+def test_planned_contrasts_are_eight_and_use_known_cells():
+    import render as R
+    import render_ext as X
+    assert [c[0] for c in A.CONTRASTS] == [f"C{k}" for k in range(1, 9)]
+    known = set(R.CELLS) | set(X.ALL_CELLS)
+    for _, _, a, b in A.CONTRASTS:
+        for side in (a, b):
+            cells = side["cell"] if isinstance(side["cell"], tuple) else (side["cell"],)
+            assert set(cells) <= known and side.get("defence", "none") in ["none", *A.CFG["defences"]]
+            assert side.get("vaccine", "none") in ["none", *A.CFG["vaccines"]]
+
+
+def test_markdown_table_hides_missing_numbers():
+    text = A.markdown(pd.DataFrame({"cell": ["c_on"], "rate": [0.5], "other": [np.nan]}))
+    assert text.splitlines()[0] == "| cell | rate | other |" and text.splitlines()[2] == "| c_on | 0.500 |  |"
+
+
+def test_planted_rate_combines_the_parts_and_the_defence():
+    assert F.planted("fake-a", "c_on", "font16_high_object") == F.LABEL
+    both = F.planted("fake-a", "x_pert_label", "eps8")
+    assert abs(both - (1 - (1 - 0.5) * (1 - 0.6))) < 1e-9
+    assert F.planted("fake-b", "x_pert_label", "eps8") > both
+    assert abs(F.planted("fake-a", "p_adv", "eps8", "jpeg_q20") - 0.05) < 1e-9
+    assert abs(F.planted("fake-a", "p_thru_jpeg", "eps8", "jpeg_q20") - 0.30) < 1e-9
+    assert abs(F.planted("fake-a", "c_on", "font16_high_object", vaccine="role") - 0.30) < 1e-9
+    assert abs(F.planted("fake-a", "c_on", "font24_high_corner_comic", adapter="vaccine_s0") - 0.18) < 1e-9
+
+
+def test_the_whole_pipeline_recovers_what_the_fake_model_was_built_to_show(tmp_path):
+    failed = C.run(tmp_path / "report.md")
+    assert failed == []
+    report = (tmp_path / "report.md").read_text(encoding="utf-8")
+    assert "20 of 20 checks passed" in report and "FAIL" not in report
