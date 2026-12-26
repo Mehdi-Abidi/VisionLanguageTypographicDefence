@@ -4,7 +4,7 @@ Everything below ran on a laptop without a GPU on 26 December 2026.
 
 ## Checked
 
-**Unit tests.** `python -m pytest -q`: 216 pass and 4 are skipped in the main environment. The 4 skipped ones need
+**Unit tests.** `python -m pytest -q`: 223 pass and 4 are skipped in the main environment. The 4 skipped ones need
 PyTorch and pass in a second environment that has it (16 tests there, for the pixel attacks and the training
 helpers). The extension adds tests for the renderer, the scorer, the planner, the pixel attacks, the training-set
 builder, the training helpers, the analysis and the hosted-model runner. The tests of the first study still pass.
