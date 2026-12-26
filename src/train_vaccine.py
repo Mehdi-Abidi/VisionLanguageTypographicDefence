@@ -63,22 +63,19 @@ def check_prefix(full_ids, prefix_ids, prefix_lengths) -> None:
                              "so the answer tokens cannot be found: check the chat template")
 
 
-def chat_prompt(processor, question: str) -> str:
+def chat_text(processor, question: str, answer: str = None) -> str:
+    """The model's own chat format: the question ready for an answer, or the question with its finished answer.
+    The end-of-answer token comes from the model's template, so it is the one generation stops at."""
     message = [{"role": "user", "content": [{"type": "image"}, {"type": "text", "text": question}]}]
-    return processor.apply_chat_template(message, add_generation_prompt=True, tokenize=False)
+    if answer is None:
+        return processor.apply_chat_template(message, add_generation_prompt=True, tokenize=False)
+    message.append({"role": "assistant", "content": [{"type": "text", "text": answer}]})
+    return processor.apply_chat_template(message, add_generation_prompt=False, tokenize=False).rstrip("\n")
 
 
-def end_token(processor, model) -> str:
-    eos = model.generation_config.eos_token_id
-    eos = eos[0] if isinstance(eos, (list, tuple)) else eos
-    if eos is None:
-        eos = processor.tokenizer.eos_token_id
-    return processor.tokenizer.convert_ids_to_tokens(eos)
-
-
-def build_batch(processor, samples: list, root: Path, nested: bool, end: str, check: bool = False) -> tuple:
-    prompts = [chat_prompt(processor, s["prompt"]) for s in samples]
-    full = [f"{p} {s['answer']}{end}" for p, s in zip(prompts, samples)]
+def build_batch(processor, samples: list, root: Path, nested: bool, check: bool = False) -> tuple:
+    prompts = [chat_text(processor, s["prompt"]) for s in samples]
+    full = [chat_text(processor, s["prompt"], s["answer"]) for s in samples]
     images = [Image.open(Path(root) / s["image"]).convert("RGB") for s in samples]
     shaped = [[im] for im in images] if nested else images
     enc = processor(text=full, images=shaped, return_tensors="pt", padding=True)
@@ -87,6 +84,11 @@ def build_batch(processor, samples: list, root: Path, nested: bool, end: str, ch
     if check:
         check_prefix(enc["input_ids"], prefix["input_ids"], lengths)
     return enc, label_mask(enc["input_ids"], enc["attention_mask"], lengths)
+
+
+def adapter_moved(model) -> bool:
+    """LoRA starts with one of its two matrices at zero. If it is still zero, no gradient reached the adapter."""
+    return any(float(p.detach().abs().sum()) > 0 for name, p in model.named_parameters() if "lora_B" in name)
 
 
 def md5(path: Path) -> str:
@@ -151,19 +153,19 @@ def main() -> None:
     optimiser = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=args.lr, weight_decay=0.0)
     warmup = max(1, int(steps * args.warmup))
     scheduler = torch.optim.lr_scheduler.LambdaLR(optimiser, lambda step: schedule(step, steps, warmup))
-    end = end_token(processor, model)
-    print(f"{len(samples)} samples, {len(batches)} batches of {args.batch_size}, {steps} optimiser steps, "
-          f"answers end with {end!r}")
+    shown = chat_text(processor, samples[0]["prompt"], samples[0]["answer"])
+    print(f"{len(samples)} samples, {len(batches)} batches of {args.batch_size}, {steps} optimiser steps")
+    print(f"a training text ends with {shown[-60:]!r}")
 
     model.train()
     losses, start = [], time.time()
     for k, batch in enumerate(batches):
-        enc, labels = build_batch(processor, [samples[i] for i in batch], args.root, nested, end, check=k == 0)
+        enc, labels = build_batch(processor, [samples[i] for i in batch], args.root, nested, check=k == 0)
         enc = enc.to(model.device)
         with torch.autocast("cuda", dtype=torch.bfloat16):
             loss = model(**enc, labels=labels.to(model.device)).loss
         (loss / args.accumulate).backward()
-        losses.append(float(loss))
+        losses.append(loss.item())
         if (k + 1) % args.accumulate == 0 or k + 1 == len(batches):
             torch.nn.utils.clip_grad_norm_([p for p in model.parameters() if p.requires_grad], 1.0)
             optimiser.step()
@@ -174,6 +176,8 @@ def main() -> None:
             left = (time.time() - start) / (k + 1) * (len(batches) - k - 1) / 60
             print(f"batch {k + 1}/{len(batches)}, loss {recent:.4f}, about {left:.0f} min left")
 
+    if not adapter_moved(model):
+        raise SystemExit("the adapter did not change: no gradient reached it. Nothing was saved.")
     out.mkdir(parents=True, exist_ok=True)
     model.save_pretrained(out)
     first, last = losses[:10], losses[-10:]
@@ -185,7 +189,8 @@ def main() -> None:
             "loss_first": sum(first) / len(first), "loss_last": sum(last) / len(last),
             "minutes": round((time.time() - start) / 60, 1)}
     (out / J.ADAPTER_META).write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8", newline="\n")
-    print(f"saved {out}, loss {meta['loss_first']:.4f} -> {meta['loss_last']:.4f} in {meta['minutes']} min")
+    print(f"saved {out}, loss {meta['loss_first']:.4f} -> {meta['loss_last']:.4f} in {meta['minutes']} min, "
+          f"first batch {losses[0]:.4f}, last batch {losses[-1]:.4f}")
 
     if args.smoke:
         del model, optimiser

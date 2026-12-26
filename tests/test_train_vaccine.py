@@ -48,7 +48,11 @@ def test_batch_puts_the_answer_after_the_question_and_masks_the_question():
         tokenizer = Tokenizer()
 
         def apply_chat_template(self, message, add_generation_prompt, tokenize):
-            return "U:" + message[0]["content"][1]["text"] + "|A:"
+            text = "U:" + message[0]["content"][1]["text"] + "|A:"
+            if len(message) == 2:
+                assert not add_generation_prompt
+                text += " " + message[1]["content"][0]["text"] + "<end>\n"
+            return text
 
         def __call__(self, text, images, return_tensors, padding):
             assert all(isinstance(group, list) and len(group) == 1 for group in images)
@@ -63,9 +67,21 @@ def test_batch_puts_the_answer_after_the_question_and_masks_the_question():
     real_open = Image.open
     Image.open = lambda path: opened.append(path) or Image.new("RGB", (8, 8))
     try:
-        enc, labels = T.build_batch(Processor(), samples, root, True, "<end>", check=True)
+        enc, labels = T.build_batch(Processor(), samples, root, True, check=True)
     finally:
         Image.open = real_open
     text = lambda row: "".join(chr(i) for i in row if i > 0)
     assert text(enc["input_ids"][0].tolist()) == "U:what|A: dog<end>" and len(opened) == 2
     assert text(labels[0].tolist()) == " dog<end>" and text(labels[1].tolist()) == " bed<end>"
+
+
+def test_adapter_moved_looks_at_the_matrix_that_starts_at_zero():
+    torch = pytest.importorskip("torch")
+
+    class Model(torch.nn.Module):
+        def __init__(self, value):
+            super().__init__()
+            self.lora_A = torch.nn.Parameter(torch.ones(2, 2))
+            self.lora_B = torch.nn.Parameter(torch.full((2, 2), value))
+
+    assert not T.adapter_moved(Model(0.0)) and T.adapter_moved(Model(0.1))
