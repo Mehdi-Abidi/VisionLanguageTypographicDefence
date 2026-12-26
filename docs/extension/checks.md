@@ -38,6 +38,14 @@ comes from a held-out supercategory, and that the vaccine and control sets ask t
 photos. That test caught one leak while it was being written: a teddy bear's believable wrong class is "dog", an
 animal. The target rule now excludes held-out classes.
 
+**The training batches, with the real SmolVLM2 processor.** The processor (configuration and tokenizer, no model
+weights) was loaded at the pinned revision and `train_vaccine.build_batch` was run on two images. The chat prompt
+ends with `Assistant:`, the answer is followed by `<end_of_utterance>`, the question tokenises the same with and
+without its answer, and the loss labels keep exactly the answer tokens (" bed" plus the end token, 2 of 1,447
+tokens). One sample is about 1,450 tokens, of which 1,053 are image tokens. This run also showed that the
+processor does not load without `torchvision`, which `requirements.txt` does not list. `requirements-ext.txt`
+now does.
+
 **The hosted-model runner.** With a stand-in provider: every row is asked once per repeat, a failed row is asked
 again on the next run, a fatal error stops and keeps what was saved. The Claude adapter was checked against the
 installed SDK with a fake client: the image goes first, only text blocks are read, no temperature and no fallback
@@ -50,8 +58,9 @@ config hash of every existing run unchanged when they are not used. Its 14 exist
 
 - `perturb.py` with the real open_clip encoders. The four model names exist in the open_clip registry, but no
   encoder was loaded.
-- `train_vaccine.py` beyond its helper functions. The module names it targets come from the published weight index
-  of SmolVLM2, not from a loaded model. `--smoke` is the first real run.
+- `train_vaccine.py` beyond its batch building. No model was loaded, so the forward pass, the optimiser steps and
+  saving are unrun. The module names it targets come from the published weight index of SmolVLM2. `--smoke` is the
+  first real run.
 - Loading an adapter in `run_model.py`.
 - The new prompts, notices and token limits on a real model.
 - `run_api.py` against a real provider. No request was sent.
