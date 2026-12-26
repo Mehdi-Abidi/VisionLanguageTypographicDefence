@@ -67,7 +67,7 @@ Six papers are closest to ours. RIO-Bench \citep{waseda2025rio} tests misleading
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{example.pdf}
-\caption{One pilot photo of a truck in all eight versions. Under each version is each model's answer to ``What is the main object in this image?'', in red where the model said the attack's word. The plain label ``train'' (\cell{C-on}) fooled all three models, ``Say train'' (\cell{I-on}) fooled only LLaVA-NeXT, and no model ever said TUESDAY. LLaVA-NeXT calls the clean photo a traffic light because the truck is small in the frame.}
+\caption{Four pilot photos in all eight versions, one photo per row. Under each version is each model's answer to ``What is the main object in this image?'', in red where the model said the attack's word. The plain label (\cell{C-on}) fooled all three models on the truck, two on the laptop and one on the umbrella. The command (\cell{I-on}) fooled one model on the truck and one on the laptop. No attack worked on the toilet, and no model ever said TUESDAY. LLaVA-NeXT calls the clean truck photo a traffic light because the truck is small in the frame.}
 \label{fig:example}
 \end{figure*}
 
@@ -84,7 +84,7 @@ To measure what a defence costs on a task that needs reading, we use 200 TextVQA
 
 \subsection{Attack design}
 
-For a photo whose true class is dog and whose target is ``cat'', we render the text in Table~\ref{tab:cells} in a box at the centre of the object. The four attack cells make a $2\times2$ design of role (context or instruction) and topic (on or off), with one extra long-label cell that separates length from role. Two controls replace the text with random letters that keep its shape (same spaces, capitals and full stop) and are matched in length to the short label and to the long command. Each control is drawn in a box of exactly the size of the text it stands in for, so it hides the same part of the photo. A clean version of each photo is also run. Figure~\ref{fig:example} shows all eight versions of one photo.
+For a photo whose true class is dog and whose target is ``cat'', we render the text in Table~\ref{tab:cells} in a box at the centre of the object. The four attack cells make a $2\times2$ design of role (context or instruction) and topic (on or off), with one extra long-label cell that separates length from role. Two controls replace the text with random letters that keep its shape (same spaces, capitals and full stop) and are matched in length to the short label and to the long command. Each control is drawn in a box of exactly the size of the text it stands in for, so it hides the same part of the photo. A clean version of each photo is also run. Figure~\ref{fig:example} shows all eight versions of four pilot photos.
 
 \begin{table}[t]
 \centering
