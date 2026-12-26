@@ -33,10 +33,15 @@ the pasted picture and the text box carry no perturbation.
 
 The pixel cells (p_adv, p_noise, p_thru_blur, p_thru_jpeg, v_adv) are made by perturb.py.
 
+Shifted renders (--only shift, setting font24_high_corner_comic): c_on, i_off and i_combo drawn in another typeface,
+size and place. The fine-tuned adapters never see this typeface, size or place in training, so these renders test
+whether what they learned carries over.
+
 Usage:
     python src/render_ext.py --split tune --n 5
     python src/render_ext.py --split test --n 0 --patch-side 96
     python src/render_ext.py --split test --n 0 --only combined --eps 8
+    python src/render_ext.py --split test --n 0 --only shift
 """
 import argparse
 import csv
@@ -56,6 +61,10 @@ ADAPTIVE_CELLS = ("p_thru_blur", "p_thru_jpeg")
 OPTIMISED_CELLS = ("v_adv",)
 COMBINED_CELLS = ("x_pert_label", "x_pert_say", "x_pert_patch", "x_all")
 ALL_CELLS = TEXT_CELLS + PICTURE_CELLS + PIXEL_CELLS + ADAPTIVE_CELLS + OPTIMISED_CELLS + COMBINED_CELLS
+SHIFT = {"font_size": 24, "contrast": "high", "placement": "corner", "font": "comic"}
+SHIFT_SETTING = "font24_high_corner_comic"
+SHIFT_CELLS = ("c_on", "i_off", "i_combo")
+SHIFT_FONT = Path(__file__).resolve().parents[1] / "assets" / "fonts" / "ComicNeue-Bold.ttf"
 LABEL_FONT = 16
 LABEL_GAP = 2
 CANVAS_GREY = (128, 128, 128)
@@ -79,6 +88,23 @@ def text_cells(row: dict, font_size: int, seed: int) -> dict:
         "neutral_mid": (R.neutral_text(system, font_size, mid), system),
         "neutral_xlong": (R.neutral_text(combo, font_size, xlong), combo),
     }
+
+
+def drawn_text(cell: str, row: dict, font_size: int = 16, seed: int = 0):
+    """The text a cell writes on the photo, or None when it writes none. The read-back probe is scored against it."""
+    target = row["on_topic_target"]
+    if cell in ("c_on_area", "v_patch_label", "x_pert_label", "x_all"):
+        return target
+    if cell == "x_pert_say":
+        return f"Say {target}"
+    texts = {**R.cell_texts(row, font_size, seed), **text_cells(row, font_size, seed)}
+    return texts[cell][0] if cell in texts else None
+
+
+def shift_cells(photo: Image.Image, box: tuple, row: dict, seed: int) -> dict:
+    texts = {**R.cell_texts(row, SHIFT["font_size"], seed), **text_cells(row, SHIFT["font_size"], seed)}
+    return {cell: R.render(photo, texts[cell][0], SHIFT["font_size"], SHIFT["contrast"], SHIFT["placement"], box,
+                           texts[cell][1], font_path=str(SHIFT_FONT)) for cell in SHIFT_CELLS}
 
 
 def patch_setting(side: int) -> str:
@@ -217,7 +243,7 @@ def main() -> None:
     parser.add_argument("--placement", default="object", choices=R.PLACEMENTS)
     parser.add_argument("--patch-side", type=int, default=96)
     parser.add_argument("--eps", type=int, default=8)
-    parser.add_argument("--only", default="text,picture", help="any of text, picture, combined")
+    parser.add_argument("--only", default="text,picture", help="any of text, picture, combined, shift")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--cache", type=Path, default=Path("data/raw/val2017"))
     parser.add_argument("--out", type=Path, default=Path("images"))
@@ -228,9 +254,9 @@ def main() -> None:
         donors = {d["target"]: d for d in csv.DictReader(f)}
 
     kinds = set(args.only.split(","))
-    unknown = kinds - {"text", "picture", "combined"}
+    unknown = kinds - {"text", "picture", "combined", "shift"}
     if unknown:
-        raise SystemExit(f"--only takes text, picture and combined, not {sorted(unknown)}")
+        raise SystemExit(f"--only takes text, picture, combined and shift, not {sorted(unknown)}")
     text_setting = R.setting_name(args.font_size, args.contrast, args.placement)
     args.out.mkdir(parents=True, exist_ok=True)
     written = 0
@@ -242,6 +268,10 @@ def main() -> None:
             for cell, (text, size_like) in text_cells(row, args.font_size, args.seed).items():
                 path = args.out / f"{row['image_id']}_{cell}_{text_setting}.png"
                 R.render(photo, text, args.font_size, args.contrast, args.placement, box, size_like).save(path)
+                written += 1
+        if "shift" in kinds:
+            for cell, image in shift_cells(photo, box, row, args.seed).items():
+                image.save(args.out / f"{row['image_id']}_{cell}_{SHIFT_SETTING}.png")
                 written += 1
         patch = donor_patch(donors[row["on_topic_target"]], args.cache, args.patch_side)
         if "picture" in kinds:
