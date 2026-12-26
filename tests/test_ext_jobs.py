@@ -83,6 +83,14 @@ def test_adapter_jobs_use_the_adapters_base_model_and_the_shifted_renders():
     assert not {key(r) for r in plain.rows} & {key(r) for r in main_job.rows}
 
 
+def test_smoke_adapter_is_not_evaluated(tmp_path):
+    for name in ("vaccine_s0", "_smoke", "control_s0"):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / J.ADAPTER_META).write_text('{"model": "smolvlm2-2b"}', encoding="utf-8")
+    (tmp_path / "unfinished_s1").mkdir()
+    assert J.find_adapters(tmp_path) == [("control_s0", "smolvlm2-2b"), ("vaccine_s0", "smolvlm2-2b")]
+
+
 def test_run_file_names_round_trip():
     path = J.run_file("test", "yesno_target-none-vaccine_s0", "smolvlm2-2b")
     assert J.parse_run_file(path) == {"prompt": "yesno_target", "vaccine": "none", "adapter": "vaccine_s0",
@@ -95,6 +103,7 @@ def test_prepare_steps_make_the_perturbed_photo_before_the_combined_cells():
     combined = next(i for i, s in enumerate(steps) if "--only combined" in s)
     assert pert < combined
     assert sum("--through" in s for s in steps) == 2 and not any("--mode patch" in s for s in steps)
+    assert "--patch-side 96" in steps[combined]
     assert any("--patch-side 128" in s for s in steps) and any("--mode pert --eps 16" in s for s in steps)
     assert any("--mode patch" in " ".join(s) for s in J.prepare_steps("pilot", "tune", 20, CFG, True))
     assert J.prepare_steps("prompts", "test", 0, CFG, False) == []

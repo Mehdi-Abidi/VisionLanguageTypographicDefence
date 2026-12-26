@@ -122,10 +122,12 @@ def shift_rows(photos: list) -> list:
 
 
 def find_adapters(root: Path = ADAPTERS) -> list:
-    """(folder name, base model) for every adapter folder that train_vaccine.py finished."""
+    """(folder name, base model) for every adapter folder that train_vaccine.py finished. Folders whose name starts
+    with an underscore, such as the _smoke adapter, are left out."""
     found = []
     for meta in sorted(Path(root).glob(f"*/{ADAPTER_META}")):
-        found.append((meta.parent.name, json.loads(meta.read_text(encoding="utf-8"))["model"]))
+        if not meta.parent.name.startswith("_"):
+            found.append((meta.parent.name, json.loads(meta.read_text(encoding="utf-8"))["model"]))
     return found
 
 
@@ -208,7 +210,7 @@ def prepare_steps(stage: str, split: str, n: int, cfg: dict, optimised_patch: bo
                   for d in cfg["adaptive"].values()]
         if optimised_patch:
             steps.append([py, "src/perturb.py", "--mode", "patch", "--patch-side", side, *where])
-        steps.append([py, "src/render_ext.py", *where, "--only", "combined", "--eps", eps])
+        steps.append([py, "src/render_ext.py", *where, "--only", "combined", "--eps", eps, "--patch-side", side])
     if stage == "main":
         steps += [[py, "src/render_ext.py", *where, "--only", "picture", "--patch-side", str(s)]
                   for s in c["patch_sides_swept"]]
