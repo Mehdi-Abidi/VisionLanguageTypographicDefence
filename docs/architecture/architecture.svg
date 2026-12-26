@@ -131,7 +131,7 @@
 <text x="1554" y="1540.0" font-family="Segoe Print, Comic Sans MS, cursive" font-size="20" font-weight="bold" fill="#1e1e1e" xml:space="preserve">Extension outputs</text>
 <text x="1556" y="1564.0" font-family="Segoe Print, Comic Sans MS, cursive" font-size="14" fill="#1e1e1e" xml:space="preserve">figures: ladder, defence grid, combined attacks, notices,</text>
 <text x="1556" y="1581.5" font-family="Segoe Print, Comic Sans MS, cursive" font-size="14" fill="#1e1e1e" xml:space="preserve">   sweeps, picture grid of examples</text>
-<text x="1556" y="1599.0" font-family="Segoe Print, Comic Sans MS, cursive" font-size="14" fill="#1e1e1e" xml:space="preserve">offline check: a fake model with planted effects, 21 checks,</text>
+<text x="1556" y="1599.0" font-family="Segoe Print, Comic Sans MS, cursive" font-size="14" fill="#1e1e1e" xml:space="preserve">offline check: a fake model with planted effects, 22 checks,</text>
 <text x="1556" y="1616.5" font-family="Segoe Print, Comic Sans MS, cursive" font-size="14" fill="#1e1e1e" xml:space="preserve">   run before any GPU is used</text>
 <text x="1524" y="36.0" font-family="Segoe Print, Comic Sans MS, cursive" font-size="20" font-weight="bold" fill="#1e1e1e" xml:space="preserve">Extension (exploratory): Read, See, Follow, Hidden, Combined</text>
 <text x="738" y="658.0" font-family="Segoe Print, Comic Sans MS, cursive" font-size="13" fill="#1e1e1e" xml:space="preserve">rendered images + manifest</text>

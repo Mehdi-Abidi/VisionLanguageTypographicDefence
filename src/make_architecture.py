@@ -83,7 +83,7 @@ BOXES = [
      "bridge: the 8 original cells asked again"),
     ("box_e_out", 1540, 1510, 580, 160, PINK, "Extension outputs",
      "figures: ladder, defence grid, combined attacks, notices,\n   sweeps, picture grid of examples\n"
-     "offline check: a fake model with planted effects, 21 checks,\n   run before any GPU is used"),
+     "offline check: a fake model with planted effects, 22 checks,\n   run before any GPU is used"),
 ]
 FRAMES = [(1510, 50, 640, 1650, "Extension (exploratory): Read, See, Follow, Hidden, Combined")]
 ARROWS = [
