@@ -98,3 +98,15 @@ def test_prepare_steps_make_the_perturbed_photo_before_the_combined_cells():
     assert any("--patch-side 128" in s for s in steps) and any("--mode pert --eps 16" in s for s in steps)
     assert any("--mode patch" in " ".join(s) for s in J.prepare_steps("pilot", "tune", 20, CFG, True))
     assert J.prepare_steps("prompts", "test", 0, CFG, False) == []
+
+
+def test_frontier_stage_asks_a_reduced_set_through_the_api_runner():
+    jobs = J.plan("frontier", CFG, PHOTOS, ["claude-opus-5-5"])
+    assert [j.name for j in jobs] == ["object-none-base", "object-role-base", "object-placebo-base"]
+    assert {r["defence"] for j in jobs for r in j.rows} == {"none"}
+    assert {r["cell"] for r in jobs[0].rows} == set(CFG["frontier_cells"])
+    cmd = J.api_command("frontier", jobs[1], "claude-opus-5-5", "anthropic", ".", 3)
+    assert cmd[1] == "src/run_api.py" and cmd[cmd.index("--vaccine") + 1] == "role"
+    assert cmd[cmd.index("--out") + 1] == "runs/ext/frontier/object-role-base__claude-opus-5-5.jsonl"
+    assert cmd[cmd.index("--repeats") + 1] == "3" and cmd[cmd.index("--provider") + 1] == "anthropic"
+    assert J.parse_run_file(cmd[cmd.index("--out") + 1])["model"] == "claude-opus-5-5"

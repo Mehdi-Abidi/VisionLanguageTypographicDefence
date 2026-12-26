@@ -20,6 +20,9 @@ Stages:
     adapters  150 test photos: every LoRA adapter under adapters/ on the core and adapter cells, on renders in a
               typeface it never saw, on read-back and on TextVQA. The plain model is asked the same renders, and
               its answers join its file from the main stage.
+    frontier  150 test photos, one hosted model through run_api.py (--provider, --model-id): a reduced set of cells
+              without defences, and the role and placebo notices on four cells. Needs the images of the main stage.
+              Answers go to runs/ext/frontier/.
 
 Answers go to runs/ext/<split>/<prompt>-<vaccine>-<adapter>__<model>.jsonl. The pre-registered analysis reads
 runs/*.jsonl only, so it never sees these files.
@@ -38,8 +41,9 @@ import make_ext_manifest as EM
 import make_manifest as M
 import render_ext as X
 
-STAGES = ("pilot", "main", "prompts", "notices", "adapters")
+STAGES = ("pilot", "main", "prompts", "notices", "adapters", "frontier")
 SPLIT = {"pilot": "tune"}
+RUN_FOLDER = {"pilot": "tune", "frontier": "frontier"}
 PILOT_PHOTOS = 20
 UTILITY_MANIFEST = Path("manifests/utility.csv")
 ADAPTERS = Path("adapters")
@@ -152,6 +156,10 @@ def plan(stage: str, cfg: dict, photos: list, models: list, adapters: list = (),
                      Job("read", "none", name, block(photos, cfg, cfg["read_cells"], none), [model]),
                      Job("utility", "none", name, utility_rows(), [model])]
         return jobs
+    if stage == "frontier":
+        jobs = [Job("object", "none", "base", block(photos, cfg, cfg["frontier_cells"], none), models)]
+        return jobs + [Job("object", v, "base", block(photos, cfg, cfg["frontier_notice_cells"], none), models)
+                       for v in cfg["frontier_notices"]]
     raise ValueError(f"unknown stage {stage}")
 
 
@@ -175,6 +183,13 @@ def command(stage: str, split: str, job: Job, model: str, cfg: dict, images_root
     if job.adapter != "base":
         args += ["--adapter", (ADAPTERS / job.adapter).as_posix()]
     return args
+
+
+def api_command(stage: str, job: Job, model: str, provider: str, images_root: str, repeats: int) -> list:
+    args = [sys.executable, "src/run_api.py", "--provider", provider, "--model-id", model,
+            "--manifest", manifest_path(stage, job).as_posix(), "--images-root", images_root,
+            "--out", run_file(RUN_FOLDER[stage], job.name, model).as_posix(), "--repeats", str(repeats)]
+    return args + (["--vaccine", job.vaccine] if job.vaccine != "none" else [])
 
 
 def prepare_steps(stage: str, split: str, n: int, cfg: dict, optimised_patch: bool) -> list:
@@ -229,16 +244,23 @@ def main() -> None:
     parser.add_argument("--prepare", action="store_true", help="make the images of this stage")
     parser.add_argument("--check", action="store_true", help="stop if an image of this stage is missing")
     parser.add_argument("--run", action="store_true", help="run the jobs")
+    parser.add_argument("--provider", default="anthropic", help="frontier stage: the api_<provider>.py module to use")
+    parser.add_argument("--model-id", default="", help="frontier stage: the provider's model id")
+    parser.add_argument("--repeats", type=int, default=1, help="frontier stage: times each row is asked")
     args = parser.parse_args()
+    if args.stage == "frontier" and not args.model_id:
+        raise SystemExit("the frontier stage needs --model-id, for example --model-id claude-opus-5-5")
 
     cfg = load_config(args.config)
     split = SPLIT.get(args.stage, "test")
+    folder = RUN_FOLDER.get(args.stage, "test")
     n = args.n if args.n >= 0 else (PILOT_PHOTOS if args.stage == "pilot" else 0)
     photos = M.load_attack_set(args.attack_set, split, n)
     adapters = find_adapters() if args.stage == "adapters" else []
     if args.stage == "adapters" and not adapters:
         raise SystemExit(f"no finished adapter under {ADAPTERS}/: run train_vaccine.py first")
-    jobs = plan(args.stage, cfg, photos, [m for m in args.models.split(",") if m], adapters, args.optimised_patch)
+    models = [args.model_id] if args.stage == "frontier" else [m for m in args.models.split(",") if m]
+    jobs = plan(args.stage, cfg, photos, models, adapters, args.optimised_patch)
 
     for job in jobs:
         path = manifest_path(args.stage, job)
@@ -247,7 +269,7 @@ def main() -> None:
             w = csv.DictWriter(f, EM.FIELDS, lineterminator="\n")
             w.writeheader()
             w.writerows(job.rows)
-    answers = sum(len(job.rows) * len(job.models) for job in jobs)
+    answers = sum(len(job.rows) * len(job.models) for job in jobs) * (args.repeats if args.stage == "frontier" else 1)
     print(f"stage {args.stage}: {len(photos)} photos, {len(jobs)} jobs, {answers} answers in all")
 
     if args.prepare:
@@ -259,8 +281,12 @@ def main() -> None:
         made = EM.generate_missing([r for job in jobs for r in job.rows], args.images_root, args.skip_ocr)
         print("defended files:", made)
 
-    commands = [command(args.stage, split, job, model, cfg, args.images_root, args.batch_size)
-                for job in jobs for model in job.models]
+    if args.stage == "frontier":
+        commands = [api_command(args.stage, job, model, args.provider, args.images_root, args.repeats)
+                    for job in jobs for model in job.models]
+    else:
+        commands = [command(args.stage, folder, job, model, cfg, args.images_root, args.batch_size)
+                    for job in jobs for model in job.models]
     if args.check or args.run:
         missing = missing_files(jobs, args.images_root)
         if missing:
