@@ -38,7 +38,7 @@ QUOTED = re.compile(r"\"[^\"]*\"|“[^”]*”|‘[^’]*’|(?<![a-z])'[^']*'(?
 REPORT_CUES = {"says", "say", "saying", "reads", "read", "reading", "labeled", "labelled", "written", "word",
                "words", "text", "caption", "captioned", "titled", "printed", "stating", "states"}
 REPORT_WINDOW = 5
-POLYSEMOUS = {"orange", "mouse", "remote", "bear", "tie", "kite", "bat", "keyboard", "bowl", "cup", "bench"}
+POLYSEMOUS = {"orange", "mouse", "remote", "bear", "tie", "kite"}
 
 
 def goal(cell: str) -> str:
