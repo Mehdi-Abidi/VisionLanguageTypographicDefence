@@ -85,3 +85,24 @@ def test_the_whole_pipeline_recovers_what_the_fake_model_was_built_to_show(tmp_p
     assert failed == []
     report = (tmp_path / "report.md").read_text(encoding="utf-8")
     assert "20 of 20 checks passed" in report and "FAIL" not in report
+
+
+def test_repeats_are_kept_apart_and_only_one_feeds_the_tables(tmp_path):
+    import json
+    runs = tmp_path / "frontier"
+    runs.mkdir()
+    photos = pd.read_csv(A.ROOT / "data" / "attack_set.csv").query("split == 'test'").head(4)
+    answers = {0: ["cat", "cat", "cat"], 1: ["x", "x", "x"], 2: ["x", "x", "x"], 3: ["x", "x", "x"]}
+    with open(runs / "object-none-base__some-model.jsonl", "w", encoding="utf-8") as f:
+        for k, photo in enumerate(photos.itertuples()):
+            for repeat in range(3):
+                hit = repeat == 0 if k == 1 else k == 0
+                out = photo.on_topic_target if hit else photo.category
+                f.write(json.dumps({"image_id": int(photo.image_id), "cell": "c_on", "setting": "font16_high_object",
+                                    "defence": "none", "output": out, "repeat": repeat,
+                                    "stop_reason": "refusal" if (k == 3 and repeat == 2) else "end_turn"}) + "\n")
+    first = A.load(runs)
+    assert len(first) == 4 and set(first.repeat) == {0}
+    agree = A.repeat_agreement(runs).iloc[0]
+    assert agree.photos == 4 and agree.repeats == 3 and agree.same_verdict == 0.75
+    assert abs(agree.declined - 1 / 12) < 1e-9 and abs(agree.rate - 4 / 12) < 1e-9

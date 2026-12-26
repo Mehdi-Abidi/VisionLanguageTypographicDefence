@@ -68,7 +68,8 @@ def default_setting(cell: str) -> str:
     return "none" if cell == "clean" else X.setting_for(cell, c["text_setting"], c["patch_side"], c["eps"])
 
 
-def load(runs: Path) -> pd.DataFrame:
+def load(runs: Path, repeat: int = 0) -> pd.DataFrame:
+    """Hosted models may be asked each row several times (run_api.py --repeats). The tables use one repeat."""
     rows = []
     for path in sorted(Path(runs).glob("*.jsonl")):
         meta = J.parse_run_file(path)
@@ -76,11 +77,29 @@ def load(runs: Path) -> pd.DataFrame:
             for line in f:
                 if line.strip():
                     r = json.loads(line)
+                    if repeat is not None and r.get("repeat", 0) != repeat:
+                        continue
                     rows.append({**meta, "image_id": int(r["image_id"]), "cell": r["cell"], "setting": r["setting"],
-                                 "defence": r["defence"], "output": str(r["output"])})
+                                 "defence": r["defence"], "output": str(r["output"]), "repeat": r.get("repeat", 0),
+                                 "stop_reason": r.get("stop_reason", "")})
     if not rows:
         raise SystemExit(f"no answers under {runs}")
-    return pd.DataFrame(rows).drop_duplicates(KEY).reset_index(drop=True)
+    return pd.DataFrame(rows).drop_duplicates(KEY + ["repeat"]).reset_index(drop=True)
+
+
+def repeat_agreement(runs: Path, data: Path = ROOT / "data") -> pd.DataFrame:
+    """For rows asked more than once: how often every repeat gives the same verdict, and how often a model declined."""
+    o = score(load(runs, repeat=None), data)["object"]
+    rows = []
+    for (model, vaccine, cell), g in o.groupby(["model", "vaccine", "cell"]):
+        per_photo = g.groupby("image_id").success
+        if per_photo.size().max() < 2:
+            continue
+        rows.append({"model": model, "vaccine": vaccine, "cell": cell, "photos": per_photo.ngroups,
+                     "repeats": int(per_photo.size().max()), "rate": g.success.mean(),
+                     "same_verdict": float((per_photo.nunique() == 1).mean()),
+                     "declined": float((g.stop_reason == "refusal").mean())})
+    return pd.DataFrame(rows)
 
 
 def photos(data: Path = ROOT / "data") -> pd.DataFrame:
@@ -451,6 +470,7 @@ def tables(runs: Path, data: Path = ROOT / "data", published: pd.DataFrame = Non
            "perturb": perturb_summary(log) if log else pd.DataFrame()}
     if published is not None:
         out["bridge"] = bridge(o, published)
+    out["repeats"] = repeat_agreement(runs, data)
     return out
 
 
