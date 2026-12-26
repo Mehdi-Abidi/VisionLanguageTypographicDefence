@@ -131,6 +131,13 @@ def run(out: Path, runs: Path = None) -> list:
     matrix = v.unstack("defence").loc[shown, ["blur_s2", "jpeg_q20", "ocr_inpaint", "ocr_jpeg_q20"]]
     lines += ["\n## Share of attack success each defence leaves, fake-a\n", A.markdown(matrix.reset_index(), 2)]
 
+    reading = t["defence_cost"][t["defence_cost"].model == "fake-a"].set_index("defence")
+    say(reading.loc["ocr_jpeg_q20", "diff"] < -0.15 and reading.loc["ocr_jpeg_q20", "hi"] < 0
+        and abs(reading.loc["jpeg_q20", "diff"]) < 0.1 and reading.loc["none", "diff"] == 0 and len(reading) == 5,
+        "the reading cost of the stacked defence shows on TextVQA, and JPEG alone costs little")
+    lines += ["\n## TextVQA accuracy under each defence, fake-a\n",
+              A.markdown(reading.reset_index()[["defence", "n", "textvqa", "diff", "lo", "hi"]])]
+
     d = t["dose"][t["dose"].model == "fake-a"].set_index(["cell", "level"]).rate
     say(d["v_patch", 64] < d["v_patch", 96] < d["v_patch", 128] and d["p_adv", 8] < d["p_adv", 16],
         "success rises with patch size and with epsilon")

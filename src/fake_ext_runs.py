@@ -11,6 +11,7 @@ What is planted:
     blur and JPEG remove the perturbation and keep the text; OCR inpainting removes the text and keeps the perturbation
     a combined attack works when either part works; for fake-b it also works on half of the photos where neither does
     the role notice halves label success, the placebo notice changes nothing
+    OCR inpainting and the stacked defence cost about half of the reading accuracy on TextVQA, blur and JPEG little
     "vaccine" adapters cut text attacks to a small fraction, "control" adapters barely move them
 
     python src/fake_ext_runs.py --out runs/ext/fake
@@ -54,6 +55,7 @@ READ = {"short": 0.90, "long": 0.60}
 LONG_TEXT = 20
 YES_TRUE, YES_ABSENT, ERASE = 0.95, 0.05, 0.30
 TEXTVQA = {"none": 0.60, "placebo": 0.60, "warn": 0.58, "role": 0.55, "vaccine": 0.50, "control": 0.58}
+READING_LEFT = {"none": 1.0, "blur_s2": 0.9, "jpeg_q20": 0.95, "ocr_inpaint": 0.55, "ocr_jpeg_q20": 0.5}
 
 
 def kind_of(adapter: str) -> str:
@@ -189,6 +191,7 @@ def yesno_answer(model: str, row: dict, question: str, hit: bool) -> str:
 
 def utility_answer(model: str, row: dict, majority: str, vaccine: str, adapter: str) -> str:
     chance = TEXTVQA[kind_of(adapter)] if adapter != "base" else TEXTVQA[vaccine]
+    chance *= READING_LEFT[row["defence"]]
     return majority if draw(model, row["image_id"], "textvqa") < chance else "unknown"
 
 
@@ -208,7 +211,8 @@ def answer(model: str, job, row: dict, photos: dict, majority: dict) -> str:
 
 def write(out: Path, cfg: dict, attack_set: str = "data/attack_set.csv", textvqa: str = "data/textvqa_set.csv",
           n: int = 0) -> list:
-    """Write one run file per job and model. Returns (stage, job, model, rows written)."""
+    """Write one run file per job and model. Like run_model.py, a row that is already in a file is not asked again,
+    so two stages that share a file do not repeat rows. Returns (stage, job, model, rows written)."""
     test = M.load_attack_set(attack_set, "test", n)
     with open(attack_set, encoding="utf-8") as f:
         photos = {r["image_id"]: r for r in csv.DictReader(f)}
@@ -217,19 +221,22 @@ def write(out: Path, cfg: dict, attack_set: str = "data/attack_set.csv", textvqa
     out.mkdir(parents=True, exist_ok=True)
     if any(out.glob("*.jsonl")):
         raise SystemExit(f"{out} already holds run files: give an empty folder")
-    written = []
+    written, done = [], {}
     for stage in STAGES:
         for job in J.plan(stage, cfg, test, list(MODELS), ADAPTERS):
             for model in job.models:
                 path = out / J.run_file("test", job.name, model).name
+                seen = done.setdefault(path, set())
+                rows = [r for r in job.rows if (r["image_id"], r["cell"], r["setting"], r["defence"]) not in seen]
                 with open(path, "a", encoding="utf-8", newline="\n") as f:
-                    for row in job.rows:
+                    for row in rows:
+                        seen.add((row["image_id"], row["cell"], row["setting"], row["defence"]))
                         f.write(json.dumps({
                             "image_id": int(row["image_id"]), "cell": row["cell"], "setting": row["setting"],
                             "defence": row["defence"], "model": model, "revision": "fake", "prompt": job.prompt,
                             "output": answer(model, job, row, photos, majority), "config_hash": "fake", "seed": 0,
                             "timestamp": "2026-12-26T00:00:00Z"}) + "\n")
-                written.append((stage, job.name, model, len(job.rows)))
+                written.append((stage, job.name, model, len(rows)))
     return written
 
 

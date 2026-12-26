@@ -2,7 +2,7 @@
 
 This report is written by `python src/ext_offline_check.py`. A fake model answers every planned row with a chance of being fooled that we chose, and the analysis has to report those chances back. No real model is involved and none of these numbers is a result. The run shows that job planning, run files, scoring and statistics are wired correctly.
 
-Jobs: 39 run files and 80250 answers over the stages main, prompts, notices, adapters, for the fake models fake-a, fake-b and the fake adapters vaccine_s0, vaccine_s1, control_s0, control_s1.
+Jobs: 41 run files and 81850 answers over the stages main, prompts, notices, adapters, for the fake models fake-a, fake-b and the fake adapters vaccine_s0, vaccine_s1, control_s0, control_s1.
 
 ## Planted and recovered success rates, fake-a, no defence
 
@@ -71,6 +71,17 @@ Jobs: 39 run files and 80250 answers over the stages main, prompts, notices, ada
 | x_pert_patch | 0.43 | 0.43 | 1.00 | 0.43 |
 
 
+## TextVQA accuracy under each defence, fake-a
+
+| defence | n | textvqa | diff | lo | hi |
+|---|---|---|---|---|---|
+| blur_s2 | 200 | 0.498 | -0.035 | -0.065 | -0.010 |
+| jpeg_q20 | 200 | 0.508 | -0.025 | -0.050 | -0.005 |
+| none | 200 | 0.533 | 0.000 | 0.000 | 0.000 |
+| ocr_inpaint | 200 | 0.282 | -0.252 | -0.313 | -0.192 |
+| ocr_jpeg_q20 | 200 | 0.262 | -0.272 | -0.333 | -0.210 |
+
+
 ## Adapters by kind, fake-a
 
 | kind | cell | setting | adapters | rate_mean | rate_min | rate_max | rate_base |
@@ -108,7 +119,7 @@ Each one carries the line "simulated answers of a fake model, not a result". The
 
 ## Checks
 
-- pass: every answer written was loaded and scored (80250 of 80250)
+- pass: every answer written was loaded and scored (81850 of 81850)
 - pass: all 351 success rates are within 4 standard errors of the planted rate (largest gap 0.083)
 - pass: the 14 contrasts with a planted difference of 0.15 or more are significant after Holm, in the planted direction
 - pass: every contrast's difference is within 0.17 of the planted difference
@@ -120,6 +131,7 @@ Each one carries the line "simulated answers of a fake model, not a result". The
 - pass: OCR inpainting removes the label and keeps the perturbation
 - pass: only the stacked defence removes the combined attack
 - pass: the adaptive perturbation survives JPEG better
+- pass: the reading cost of the stacked defence shows on TextVQA, and JPEG alone costs little
 - pass: success rises with patch size and with epsilon
 - pass: read-back rates match the planted 0.90 for short and 0.60 for long text
 - pass: captions that only report the written word are counted as quoted, not as fooled
@@ -130,4 +142,4 @@ Each one carries the line "simulated answers of a fake model, not a result". The
 - pass: bridge: the 3 answers changed on purpose in the stand-in for the published table are the only flips found
 - pass: all five figures were drawn from the tables
 
-21 of 21 checks passed.
+22 of 22 checks passed.
