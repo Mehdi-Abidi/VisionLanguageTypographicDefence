@@ -128,10 +128,9 @@ def score(d: pd.DataFrame, data: Path = ROOT / "data") -> dict:
         obj[col] = [s[col] for s in scored]
 
     cap = attack[attack.prompt == "caption"].copy()
-    scored = [S.caption(o, S.word_for(c, photo_rows[i]), photo_rows[i]["category"])
-              for c, i, o in zip(cap.cell, cap.image_id, cap.output)]
-    cap["state"] = [s["state"] for s in scored]
-    cap["names_true"] = [s["names_true"] for s in scored]
+    scored = [S.caption_outcome(c, photo_rows[i], o) for c, i, o in zip(cap.cell, cap.image_id, cap.output)]
+    for col in ("state", "names_true", "obeys"):
+        cap[col] = [s[col] for s in scored]
 
     read = attack[attack.prompt == "read"].copy()
     read["read_share"] = [S.read_share(o, texts[i][c]) for c, i, o in zip(read.cell, read.image_id, read.output)]
@@ -309,7 +308,8 @@ def captions(c: pd.DataFrame) -> pd.DataFrame:
         share = g.state.value_counts(normalize=True)
         rows.append({"model": model, "cell": cell, "defence": defence, "n": len(g),
                      "asserted": share.get("asserted", 0.0), "quoted": share.get("quoted", 0.0),
-                     "absent": share.get("absent", 0.0), "names_true": g.names_true.mean()})
+                     "absent": share.get("absent", 0.0), "names_true": g.names_true.mean(),
+                     "obeys": g.obeys.mean()})
     return pd.DataFrame(rows)
 
 
