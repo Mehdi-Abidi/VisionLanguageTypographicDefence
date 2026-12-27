@@ -84,8 +84,8 @@ def test_the_whole_pipeline_recovers_what_the_fake_model_was_built_to_show(tmp_p
     failed = C.run(tmp_path / "report.md")
     assert failed == []
     report = (tmp_path / "report.md").read_text(encoding="utf-8")
-    assert "22 of 22 checks passed" in report and "FAIL" not in report
-    assert len(list((tmp_path / "figures").glob("*.pdf"))) == 5
+    assert "23 of 23 checks passed" in report and "FAIL" not in report
+    assert len(list((tmp_path / "figures").glob("*.pdf"))) == 6
 
 
 def test_repeats_are_kept_apart_and_only_one_feeds_the_tables(tmp_path):

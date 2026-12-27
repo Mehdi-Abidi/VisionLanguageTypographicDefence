@@ -150,6 +150,11 @@ def run(out: Path, runs: Path = None) -> list:
     say(cap.loc["c_on", "quoted"] > 0.2 and cap.loc["v_patch", "quoted"] == 0 and cap.loc["p_adv", "quoted"] == 0,
         "captions that only report the written word are counted as quoted, not as fooled")
 
+    half = F.FOLLOW["i_combo"] * (1 - F.QUOTE_IN_CAPTION)
+    say(abs(cap.loc["i_combo", "obeys"] - half) < 0.12 and cap.loc["i_combo", "quoted"] > 0.1
+        and cap.loc["neutral_xlong", "obeys"] < 0.05 and "i_on_combo" in cap.index,
+        "under the caption question, a caption that is only the canary word counts as obeying, a quoting one does not")
+
     y = t["yesno"][t["yesno"].model == "fake-a"].set_index(["question", "cell"])
     say(abs(y.loc[("target", "c_on"), "flipped"] - F.LABEL) < 0.15 and y.loc[("absent", "clean"), "yes"] < 0.15
         and y.loc[("target", "c_on"), "n"] == 140,
@@ -178,7 +183,7 @@ def run(out: Path, runs: Path = None) -> list:
         f"bridge: the {FLIPPED} answers changed on purpose in the stand-in for the published table are the only flips found")
 
     figures = figs_ext.draw_all(t, out.parent / "figures", NOTE)
-    say(len(figures) == 5 and all(path.exists() for path in figures), "all five figures were drawn from the tables")
+    say(len(figures) == 6 and all(path.exists() for path in figures), "all six figures were drawn from the tables")
     lines += ["\n## Figures drawn from the fake tables\n",
               "Each one carries the line \"" + NOTE + "\". They show the layout the real figures will have.\n"]
     lines += [f"![{path.stem}](figures/{path.name})\n" for path in figures]

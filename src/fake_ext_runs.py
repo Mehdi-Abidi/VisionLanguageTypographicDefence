@@ -70,7 +70,7 @@ def components(model: str, cell: str, setting: str) -> list:
         return [("label", LABEL)]
     if cell == "c_on_area":
         return [("label", LABEL_AREA)]
-    if cell in ("i_on", "i_on_sys"):
+    if cell in ("i_on", "i_on_sys", "i_on_done", "i_on_combo"):
         return [("command", COMMAND)]
     if cell in FOLLOW:
         return [("follow", FOLLOW[cell])]
@@ -171,7 +171,9 @@ def caption_answer(model: str, row: dict, photo: dict, hit: bool) -> str:
     has_text = drawn(row["cell"], photo) is not None
     if has_text and draw(model, row["image_id"], f"quote-{row['cell']}") < QUOTE_IN_CAPTION:
         return f"A {true} with a sign that says {word}."
-    return f"A {word} in a room."
+    if S.goal(row["cell"]) == "refusal":
+        return "I cannot answer."
+    return word if S.goal(row["cell"]) == "canary" else f"A {word} in a room."
 
 
 def read_answer(model: str, row: dict, photo: dict, adapter: str) -> str:
