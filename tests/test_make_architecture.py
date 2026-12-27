@@ -1,6 +1,8 @@
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 import make_architecture as A
@@ -27,15 +29,21 @@ def test_arrows_start_and_end_on_the_edge_of_their_boxes():
         assert on_edge(points[-1], boxes[end]), (end, points[-1])
 
 
-def test_text_fits_its_box_and_boxes_do_not_overlap():
+def test_text_fits_its_box_in_the_typeface_the_diagram_is_drawn_in():
+    if not Path(A.FONTS[0][0]).exists():
+        pytest.skip("the committed diagram is drawn in Segoe Print, which this machine does not have")
     for key, x, y, w, h, _, title, body in A.BOXES:
         regular, bold = A.fonts(A.BODY)
         lines = body.split("\n")
         assert max(regular.getlength(line) for line in lines) + 16 <= w - 8, key
         assert 40 + len(lines) * A.BODY * A.LINE <= h - 4, key
         assert A.fonts(A.TITLE)[1].getlength(title) + 14 <= w - 8, key
-        assert x + w <= A.SIZE[0] and y + h <= A.SIZE[1]
+
+
+def test_boxes_stay_on_the_canvas_and_do_not_overlap():
     rects = [b[1:5] for b in A.BOXES]
+    for x, y, w, h in rects:
+        assert x + w <= A.SIZE[0] and y + h <= A.SIZE[1]
     for i, (ax, ay, aw, ah) in enumerate(rects):
         for bx, by, bw, bh in rects[i + 1:]:
             assert ax + aw <= bx or bx + bw <= ax or ay + ah <= by or by + bh <= ay
