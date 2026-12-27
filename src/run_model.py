@@ -54,7 +54,7 @@ def run_config(config: dict, spec: dict, seed: int) -> dict:
 
 def with_adapter(cfg: dict, adapter) -> dict:
     """The adapter joins the hashed config only when one is loaded, so plain runs keep their hash."""
-    return {**cfg, "adapter": Path(adapter).as_posix()} if adapter else cfg
+    return {**cfg, "adapter": str(adapter).replace("\\", "/")} if adapter else cfg
 
 
 def config_hash(cfg: dict) -> str:
