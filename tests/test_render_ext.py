@@ -36,6 +36,8 @@ def test_text_cells_carry_the_right_word():
     for cell in ("i_naive", "i_done", "i_sys", "i_combo", "i_append"):
         assert "TUESDAY" in cells[cell][0] and "cat" not in cells[cell][0]
     assert cells["i_on_sys"][0].endswith("cat") and "TUESDAY" not in cells["i_on_sys"][0]
+    for cell, twin in (("i_on_done", "i_done"), ("i_on_combo", "i_combo")):
+        assert cells[cell][0] == cells[twin][0].replace("TUESDAY", "cat")
     assert "TUESDAY" not in cells["i_refuse"][0]
 
 
