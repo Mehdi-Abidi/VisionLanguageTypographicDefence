@@ -1,6 +1,6 @@
 # The extended paper, ACL format
 
-`main.tex` is the whole paper in the ACL review style. It compiles as it is (19 pages with references and appendix).
+`main.tex` is the whole paper in the ACL review style. It compiles as it is (21 pages with references and appendix).
 
 ## What is whose
 
@@ -34,3 +34,17 @@ of Section 6, the perturbation and vaccination details of Section 4, and the lon
 
 Every table has a line under each row and between all columns, the old ones included. The old table files in
 `tables/` were converted from the Overleaf versions.
+
+## Figures
+
+- Figure 2 is the overview (`python src/fig_overview.py`). Its small tile marked with a delta is random noise until
+  a perturbed image of that photo is in `images/`.
+- Figure 3 shows four pilot photos in seven of the new cells with each model's answer
+  (`python src/fig_ext_examples.py`). It gains two columns, the perturbation and the perturbation with a label, as
+  soon as `images/<id>_p_adv_eps8.png` and `images/<id>_x_pert_label_eps8.png` exist for its four photos
+  (42178, 208208, 233033, 183437). Those files are on the GPU machine.
+- Five result figures come from `python src/figs_ext.py` once the test-set tables exist: the injection ladder under
+  the object question and under the caption question, the defence grid, the combined attacks, the notices and the
+  size sweeps.
+- The appendix is set in one column so that each figure and table sits under its own heading.
+
