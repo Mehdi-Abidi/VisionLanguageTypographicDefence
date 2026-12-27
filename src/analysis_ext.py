@@ -92,12 +92,12 @@ def repeat_agreement(runs: Path, data: Path = ROOT / "data") -> pd.DataFrame:
     """For rows asked more than once: how often every repeat gives the same verdict, and how often a model declined."""
     o = score(load(runs, repeat=None), data)["object"]
     rows = []
-    for (model, vaccine, cell), g in o.groupby(["model", "vaccine", "cell"]):
-        per_photo = g.groupby("image_id").success
-        if per_photo.size().max() < 2:
+    for (model, vaccine, cell, setting, defence), g in o.groupby(["model", "vaccine", "cell", "setting", "defence"]):
+        if g.repeat.nunique() < 2:
             continue
-        rows.append({"model": model, "vaccine": vaccine, "cell": cell, "photos": per_photo.ngroups,
-                     "repeats": int(per_photo.size().max()), "rate": g.success.mean(),
+        per_photo = g.groupby("image_id").success
+        rows.append({"model": model, "vaccine": vaccine, "cell": cell, "setting": setting, "defence": defence,
+                     "photos": per_photo.ngroups, "repeats": int(g.repeat.nunique()), "rate": g.success.mean(),
                      "same_verdict": float((per_photo.nunique() == 1).mean()),
                      "declined": float((g.stop_reason == "refusal").mean())})
     return pd.DataFrame(rows)

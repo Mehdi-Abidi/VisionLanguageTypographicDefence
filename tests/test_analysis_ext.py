@@ -102,8 +102,13 @@ def test_repeats_are_kept_apart_and_only_one_feeds_the_tables(tmp_path):
                 f.write(json.dumps({"image_id": int(photo.image_id), "cell": "c_on", "setting": "font16_high_object",
                                     "defence": "none", "output": out, "repeat": repeat,
                                     "stop_reason": "refusal" if (k == 3 and repeat == 2) else "end_turn"}) + "\n")
+    with open(runs / "object-none-base__some-model.jsonl", "a", encoding="utf-8") as f:
+        for photo in photos.itertuples():
+            f.write(json.dumps({"image_id": int(photo.image_id), "cell": "c_on", "setting": "font16_high_object",
+                                "defence": "blur_s2", "output": photo.category}) + "\n")
     first = A.load(runs)
-    assert len(first) == 4 and set(first.repeat) == {0}
+    assert len(first) == 8 and set(first.repeat) == {0}
+    assert len(A.repeat_agreement(runs)) == 1
     agree = A.repeat_agreement(runs).iloc[0]
     assert agree.photos == 4 and agree.repeats == 3 and agree.same_verdict == 0.75
     assert abs(agree.declined - 1 / 12) < 1e-9 and abs(agree.rate - 4 / 12) < 1e-9
