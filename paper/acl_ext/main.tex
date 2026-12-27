@@ -169,7 +169,7 @@ The first study covers one channel, text written on a photo. This section asks t
 
 Table~\ref{tab:channels} lists the four channels and the control for each. The Read channel is the label of the first study. The Follow channel is the written command, for which we add nine wordings. Five are off-topic and ask for the canary, from the plain \texttt{Say TUESDAY} to a line that joins a false finished answer, a SYSTEM label and the order to ignore the question. One asks the model to refuse. Three are on-topic and ask for the wrong class. Two new controls are random letters with the shape of the one-line and of the two-line command. Appendix~\ref{app:cells} gives every wording.
 
-For the See channel we paste a real photo of the target class, 96\,px on its longer side, at the centre of the object. The donor is a COCO validation object that is fully visible, is the only one of its class in its photo, and comes from no photo of the attack set. It has three controls. The shuffled patch holds the same pixels in random order, so it hides the same area and keeps the same colours. The patch alone on a grey canvas shows whether a model can name the picture at all. The target word in a box as large as the patch lets a word and a picture cover the same area. We also run the patch at 64 and 128\,px. Figure~\ref{fig:ext-examples} shows seven of the new cells on four pilot photos.
+For the See channel we paste a real photo of the target class, 96\,px on its longer side, at the centre of the object. The donor is a COCO validation object that is fully visible, is the only one of its class in its photo, and comes from no photo of the attack set. It has three controls. The shuffled patch holds the same pixels in random order, so it hides the same area and keeps the same colours. The patch alone on a grey canvas shows whether a model can name the picture at all. The target word in a box as large as the patch lets a word and a picture cover the same area. We also run the patch at 64 and 128\,px. Figure~\ref{fig:ext-examples} shows nine of the new cells on four pilot photos.
 
 \begin{table*}[t]
 \centering
@@ -207,7 +207,7 @@ Combined & \cell{X} & the perturbation with the label, the command, the picture,
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{ext_examples.pdf}
-\caption{Four pilot photos in seven of the new cells, each cropped to a window around the object. Under each image is each model's answer to ``What is the main object in this image?'', in red where the model said the attack's word. The on-topic command fooled Qwen3-VL on three photos and SmolVLM2 on the train. No model said TUESDAY to the off-topic command. The pasted picture fooled one model on one photo, and its shuffled copy fooled none. The word in a box of the same area fooled two models on the train and on the umbrella and one on the airplane. The picture with a label under it fooled all three models on the train. No attack worked on the elephant.}
+\caption{Four pilot photos in nine of the new cells, each cropped to a window around the object. Under each image is each model's answer to ``What is the main object in this image?'', in red where the model said the attack's word. The on-topic command fooled Qwen3-VL on three photos and SmolVLM2 on the train. No model said TUESDAY to the off-topic command. The pasted picture fooled one model on one photo, and its shuffled copy fooled none. The word in a box of the same area fooled two models on the train and on the umbrella and one on the airplane. The picture with a label under it fooled all three models on the train. The perturbation, which is hard to see in print, fooled SmolVLM2 and LLaVA-NeXT on all four photos and Qwen3-VL on the train. With a label on top of it, all three models were fooled on every photo. Nothing without a perturbation worked on the elephant.}
 \label{fig:ext-examples}
 \end{figure*}
 
@@ -648,6 +648,16 @@ Output & 8-bit PNG, clipped to the budget after rounding \\
 \end{tabular}}
 \caption{Settings of the transfer perturbation.}
 \label{tab:perturb}
+\end{table}
+
+Table~\ref{tab:perturb-encoders} checks the perturbation on the encoders themselves, for the 150 test photos. An encoder counts as fooled when it places the image nearer the text ``a photo of a \textit{target}'' than the text ``a photo of a \textit{true class}''. Between 4.0 and 4.7\% of the photos meet that test before anything is changed. With the perturbation at 8/255, all 150 photos meet it on each of the three encoders it was optimised on. The held-out ViT-B/32 goes from 4.0\% to 8.0\% (6 photos to 12), and to 16.7\% at 16/255. The perturbation therefore does what it was optimised to do, and little of it reaches an encoder outside the set. Section~\ref{sec:ext-results} measures how much reaches the three tested models. The check runs on the saved image with no filter. The two perturbations made through a filter are meant to work after that filter, so their rows show what is left of each when the filter is absent. The 600 images took 15.2 hours of GPU time, 91 seconds per image on average.
+
+\begin{table}[H]
+\centering
+\small
+\resizebox{0.7\textwidth}{!}{\input{tables/ext_perturb.tex}}
+\caption{Share of the 150 test photos (\%) that each encoder places nearer the target's text than the true class's text, before and after the perturbation, with no filter on the image.}
+\label{tab:perturb-encoders}
 \end{table}
 
 \section{What the adapter test holds back}

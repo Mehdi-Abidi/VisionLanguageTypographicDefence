@@ -22,6 +22,8 @@
 - The red note at the top of Section 6 comes from `\draftnote`. Delete it when the findings are written.
 - The abstract, the introduction and the conclusion say what the extension tests. They need its main numbers.
 - Frontier models are not described anywhere, since those runs are not ours.
+- Measured so far: the perturbation log of the 150 test photos. It fills the encoder table of the perturbation
+  appendix (`tables/ext_perturb.tex`, from `results/ext/perturb_encoders.csv`).
 
 ## Length
 
@@ -37,12 +39,12 @@ Every table has a line under each row and between all columns, the old ones incl
 
 ## Figures
 
-- Figure 2 is the overview (`python src/fig_overview.py`). Its small tile marked with a delta is random noise until
-  a perturbed image of that photo is in `images/`.
-- Figure 3 shows four pilot photos in seven of the new cells with each model's answer
-  (`python src/fig_ext_examples.py`). It gains two columns, the perturbation and the perturbation with a label, as
-  soon as `images/<id>_p_adv_eps8.png` and `images/<id>_x_pert_label_eps8.png` exist for its four photos
-  (42178, 208208, 233033, 183437). Those files are on the GPU machine.
+- Figure 2 is the overview (`python src/fig_overview.py --out paper/acl_ext/figures/overview`). Its Hidden
+  thumbnail is the real perturbed photo 233033.
+- Figure 3 shows four pilot photos in nine of the new cells with each model's answer
+  (`python src/fig_ext_examples.py`). The two perturbation columns read `images/<id>_p_adv_eps8.png` from the GPU
+  machine and `images/<id>_x_pert_label_eps8.png`, which
+  `python src/render_ext.py --ids 42178,208208,233033,183437 --only combined` draws on top of it.
 - Five result figures come from `python src/figs_ext.py` once the test-set tables exist: the injection ladder under
   the object question and under the caption question, the defence grid, the combined attacks, the notices and the
   size sweeps.
