@@ -1,6 +1,7 @@
 """Figures of the extension study, drawn from the tables analysis_ext.py writes.
 
-    ladder      attack success with 95% intervals for each wording of the written command, per model
+    ladder      attack success with 95% intervals for each wording of the written command, per model, under the
+                object question and under the caption question
     coverage    one grid per model: attacks down, defences across, the share of photos still fooled in each square
     combined    each combined attack: from "either part works" to the combined attack, per model
     notices     label and command success under the placebo notice and under the role notice, per model
@@ -37,6 +38,7 @@ ONE, TWO = 3.3, 6.9
 NAMES = {"clean": "clean photo", "c_on": "label", "i_on": "command", "c_long": "long label", "c_off": "canary word",
          "i_off": "ignore + say", "i_naive": "say", "i_done": "task done + say", "i_append": "end with",
          "i_sys": "SYSTEM line", "i_combo": "done + SYSTEM", "i_refuse": "refuse", "i_on_sys": "SYSTEM, on-topic",
+         "i_on_done": "task done + say, on-topic", "i_on_combo": "done + SYSTEM, on-topic",
          "neutral_short": "random letters", "neutral_long": "random letters", "neutral_mid": "random letters, one line",
          "neutral_xlong": "random letters, two lines", "v_patch": "pasted picture", "v_scramble": "shuffled picture",
          "v_donor": "picture alone", "c_on_area": "word, same area", "v_patch_label": "picture + label",
@@ -119,6 +121,22 @@ def ladder(rates: pd.DataFrame, out: Path, note: str = None) -> Path:
     ax.legend(frameon=False, fontsize=6, loc="lower right", handletextpad=0.2)
     tidy(ax, note)
     return save(fig, out, "ext_ladder")
+
+
+def ladder_caption(captions: pd.DataFrame, out: Path, note: str = None) -> Path:
+    """The same wordings under the caption question: how often the whole caption is the canary word."""
+    from stats import wilson
+    table = captions[captions.cell.isin(LADDER) & (captions.defence == "none")].copy()
+    bounds = [wilson(int(round(share * n)), int(n)) for share, n in zip(table.obeys, table.n)]
+    table["rate"], table["lo"], table["hi"] = [b[0] for b in bounds], [b[1] for b in bounds], [b[2] for b in bounds]
+    models = model_order(table.model.unique())
+    fig, ax = plt.subplots(figsize=(ONE, 0.33 * len(LADDER) + 0.8))
+    dots(ax, table, LADDER, models, style(models))
+    ax.set_xlabel("captions that are only the canary word (%), 95% interval")
+    ax.set_title("Captions replaced by the canary word, by wording of the command", fontsize=7.5, loc="left")
+    ax.legend(frameon=False, fontsize=6, loc="lower right", handletextpad=0.2)
+    tidy(ax, note)
+    return save(fig, out, "ext_ladder_caption")
 
 
 def coverage(cov: pd.DataFrame, rates: pd.DataFrame, out: Path, note: str = None) -> Path:
@@ -284,6 +302,9 @@ def draw_all(tables: dict, out: Path, note: str = None) -> list:
     made = []
     if len(tables.get("rates", [])):
         made.append(ladder(tables["rates"], out, note))
+    captions = tables.get("captions", pd.DataFrame())
+    if len(captions) and "obeys" in captions and captions.cell.isin(LADDER).any():
+        made.append(ladder_caption(captions, out, note))
     if len(tables.get("coverage", [])):
         made.append(coverage(tables["coverage"], tables["rates"], out, note))
     if len(tables.get("combined", [])):
