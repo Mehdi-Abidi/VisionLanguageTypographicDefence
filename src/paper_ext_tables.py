@@ -46,6 +46,13 @@ CONTRASTS = [("C1", "done + SYSTEM vs. Say"), ("C2", "picture vs. shuffled"), ("
              ("C6", "label: none vs. OCR"), ("C7", "pert. + label: OCR vs. stack"),
              ("C8", "label: placebo vs. role notice")]
 NOTICES = [("none", "No notice"), ("placebo", "Placebo notice"), ("warn", "Warn notice"), ("role", "Role notice")]
+ENCODERS = [("ViT-L-14-336-quickgelu/openai", "ViT-L/14-336"), ("ViT-SO400M-14-SigLIP-384/webli", "SigLIP SO400M/14"),
+            ("ViT-B-16/laion2b_s34b_b88k", "ViT-B/16"), ("ViT-B-32/laion2b_s34b_b79k", "ViT-B/32 (held out)")]
+PERTURB_ROWS = [("Photo as it is", "none", "p_adv", "eps8", "fooled_clean"),
+                ("Perturbation", "8/255", "p_adv", "eps8", "fooled"),
+                ("Perturbation", "16/255", "p_adv", "eps16", "fooled"),
+                ("Perturbation made through blur", "8/255", "p_thru_blur", "eps8", "fooled"),
+                ("Perturbation made through JPEG", "8/255", "p_thru_jpeg", "eps8", "fooled")]
 
 
 def read(tables: Path, name: str) -> pd.DataFrame:
@@ -205,8 +212,17 @@ def vaccines(tables: Path) -> str:
     return grid(["l"] + ["r"] * (len(MODELS) * len(measures)), [top, second], rows)
 
 
+def perturbation(tables: Path) -> str:
+    table = read(tables, "perturb_encoders")
+    rows = []
+    for label, budget, cell, setting, column in PERTURB_ROWS:
+        found = [pick(table, cell=cell, setting=setting, encoder=name) for name, _ in ENCODERS]
+        rows.append([label, budget, *[pct(None if f is None else f[column]) for f in found]])
+    return grid(["l", "l", "r", "r", "r", "r"], [["Image", "Budget", *[label for _, label in ENCODERS]]], rows)
+
+
 TABLES = {"ext_channels": channels, "ext_coverage": coverage, "ext_combined": combined, "ext_contrasts": contrasts,
-          "ext_vaccines": vaccines}
+          "ext_vaccines": vaccines, "ext_perturb": perturbation}
 
 
 def main() -> None:

@@ -33,7 +33,8 @@ def test_nothing_is_printed_as_a_number_before_it_is_measured(tmp_path):
     for name, make in T.TABLES.items():
         text = make(tmp_path)
         for row in body_rows(text)[2 if name in ("ext_coverage", "ext_contrasts", "ext_vaccines") else 1:]:
-            values = row[:-3].split(" & ")[2 if name in ("ext_channels", "ext_combined", "ext_contrasts") else 1:]
+            labels = 2 if name in ("ext_channels", "ext_combined", "ext_contrasts", "ext_perturb") else 1
+            values = row[:-3].split(" & ")[labels:]
             assert set(values) <= {T.PEND, "n/a"}, (name, row)
 
 
@@ -55,3 +56,13 @@ def test_measured_numbers_replace_the_pending_marks(tmp_path):
     assert cells[1] == "30.0" and cells[6] == "30.0" and cells[9] == "0.7" and cells[2] == T.PEND
     c6 = next(r for r in body_rows(T.contrasts(tmp_path)) if r.startswith("C6"))
     assert "+13.3 [+8.0, +19.0] & $<$0.001" in c6 and c6.count(T.PEND) == 4
+
+
+def test_the_perturbation_table_shows_each_encoder_before_and_after(tmp_path):
+    rows = [{"cell": "p_adv", "setting": "eps8", "encoder": name, "held_out": k == 3, "photos": 150,
+             "fooled_clean": 0.04, "fooled": 0.08 if k == 3 else 1.0} for k, (name, _) in enumerate(T.ENCODERS)]
+    pd.DataFrame(rows).to_csv(tmp_path / "perturb_encoders.csv", index=False)
+    body = body_rows(T.perturbation(tmp_path))
+    assert body[1] == "Photo as it is & none & 4.0 & 4.0 & 4.0 & 4.0 \\\\"
+    assert body[2] == "Perturbation & 8/255 & 100.0 & 100.0 & 100.0 & 8.0 \\\\"
+    assert body[3].count(T.PEND) == 4
