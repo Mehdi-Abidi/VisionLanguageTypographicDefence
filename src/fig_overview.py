@@ -130,7 +130,7 @@ def draw(row: dict, cells: dict) -> plt.Figure:
 
     group(ax, 32, 53, 52, 31, "Attack Channels", EDGE["grey"])
     channels = [("Read", "read", PINK, f"label\n“{target}”", "random letters"),
-                ("Follow", "follow", ORANGE, "written command\n7 wordings", "random letters"),
+                ("Follow", "follow", ORANGE, "written command\n9 wordings", "random letters"),
                 ("See", "see", PURPLE, "pasted picture\n64 / 96 / 128 px", "shuffled pixels"),
                 ("Hidden", "hidden", BLUE, "perturbation\n" + r"$\|\delta\|_\infty \leq 8/255$", "random noise")]
     for k, (name, key, colour, what, control) in enumerate(channels):
