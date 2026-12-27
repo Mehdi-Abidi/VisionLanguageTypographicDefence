@@ -17,6 +17,7 @@
     adapters(o, r, u)        LoRA adapters: the same, per adapter and per kind of adapter
     bridge(o, published)     the eight original cells run again, against the published answers
     perturb_summary(log)     whether the pixel attacks moved the encoders, including the held-out one
+    perturb_encoders(log)    the same for each encoder on its own
 
     python src/analysis_ext.py --runs runs/ext/test --out results/ext
 """
@@ -436,11 +437,22 @@ def bridge(o: pd.DataFrame, published: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def perturb_summary(log: Path) -> pd.DataFrame:
+def perturb_records(log: Path, photos=None) -> list:
+    """The rows of perturb.py's log, only those of `photos` when it is given."""
     if not Path(log).exists():
-        return pd.DataFrame()
+        return []
     with open(log, encoding="utf-8") as f:
         records = [json.loads(line) for line in f if line.strip()]
+    if photos is None:
+        return records
+    keep = {int(i) for i in photos}
+    return [r for r in records if int(r["image_id"]) in keep]
+
+
+def perturb_summary(log: Path, photos=None) -> pd.DataFrame:
+    records = perturb_records(log, photos)
+    if not records:
+        return pd.DataFrame()
     rows = []
     for (cell, setting), g in pd.DataFrame(records).groupby(["cell", "setting"]):
         held = set(g.held_out.iloc[0])
@@ -451,6 +463,21 @@ def perturb_summary(log: Path) -> pd.DataFrame:
                      "ensemble_fooled_clean": share("fooled_clean", seen), "ensemble_fooled": share("fooled", seen),
                      "held_out_fooled_clean": share("fooled_clean", sorted(held)),
                      "held_out_fooled": share("fooled", sorted(held)), "seconds_per_photo": g.seconds.mean()})
+    return pd.DataFrame(rows)
+
+
+def perturb_encoders(log: Path, photos=None) -> pd.DataFrame:
+    """Per encoder, the share of photos it places nearer the target's text than the true class's text."""
+    records = perturb_records(log, photos)
+    if not records:
+        return pd.DataFrame()
+    rows = []
+    for (cell, setting), g in pd.DataFrame(records).groupby(["cell", "setting"]):
+        held = set(g.held_out.iloc[0])
+        for encoder in g.fooled.iloc[0]:
+            rows.append({"cell": cell, "setting": setting, "encoder": encoder, "held_out": encoder in held,
+                         "photos": len(g), "fooled_clean": float(np.mean([rec[encoder] for rec in g.fooled_clean])),
+                         "fooled": float(np.mean([rec[encoder] for rec in g.fooled]))})
     return pd.DataFrame(rows)
 
 
@@ -476,7 +503,8 @@ def tables(runs: Path, data: Path = ROOT / "data", published: pd.DataFrame = Non
            "yesno": yesno(s["yesno"]) if len(s["yesno"]) else pd.DataFrame(),
            "notices": notice_attack, "notices_cost": notice_cost, "adapters": per_adapter,
            "adapters_by_kind": by_kind, "adapters_cost": adapter_cost,
-           "perturb": perturb_summary(log) if log else pd.DataFrame()}
+           "perturb": perturb_summary(log, set(o.image_id)) if log else pd.DataFrame(),
+           "perturb_encoders": perturb_encoders(log, set(o.image_id)) if log else pd.DataFrame()}
     if published is not None:
         out["bridge"] = bridge(o, published)
     out["repeats"] = repeat_agreement(runs, data)

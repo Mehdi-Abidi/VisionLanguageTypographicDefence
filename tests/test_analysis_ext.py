@@ -112,3 +112,21 @@ def test_repeats_are_kept_apart_and_only_one_feeds_the_tables(tmp_path):
     agree = A.repeat_agreement(runs).iloc[0]
     assert agree.photos == 4 and agree.repeats == 3 and agree.same_verdict == 0.75
     assert abs(agree.declined - 1 / 12) < 1e-9 and abs(agree.rate - 4 / 12) < 1e-9
+
+
+def test_the_perturbation_tables_count_only_the_photos_they_are_given(tmp_path):
+    import json
+    names = ["used-a", "used-b", "held"]
+    def record(image_id, fooled):
+        return {"image_id": image_id, "cell": "p_adv", "setting": "eps8", "through": "none", "target": "cat",
+                "loss_start": -0.4, "loss_end": -1.0, "fooled_clean": dict(zip(names, [False, False, False])),
+                "fooled": dict(zip(names, fooled)), "held_out": ["held"], "seconds": 80.0}
+    log = tmp_path / "perturb_log.jsonl"
+    rows = [record(1, [True, True, False]), record(2, [True, False, True]), record(3, [False, False, False])]
+    log.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    assert A.perturb_summary(log).photos.iloc[0] == 3
+    two = A.perturb_summary(log, {1, 2}).iloc[0]
+    assert two.photos == 2 and two.ensemble_fooled == 0.75 and two.held_out_fooled == 0.5
+    each = A.perturb_encoders(log, {1, 2}).set_index("encoder")
+    assert list(each.fooled) == [1.0, 0.5, 0.5] and list(each.held_out) == [False, False, True]
+    assert A.perturb_encoders(tmp_path / "missing.jsonl").empty
