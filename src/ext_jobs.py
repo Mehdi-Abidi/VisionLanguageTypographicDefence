@@ -16,7 +16,8 @@ Stages:
               every extension cell, the defence grid on the core cells, the adaptive perturbations under their
               defence, and the patch-size and epsilon sweeps. Also the 200 TextVQA questions under every defence
               of the grid, which gives the reading cost of the stacked defence.
-    prompts   150 test photos: one-sentence captions, read-back of the drawn text, and yes or no questions.
+    prompts   150 test photos: one-sentence captions (core cells and every wording of the written command),
+              read-back of the drawn text, and yes or no questions.
     notices   150 test photos: the prompt notices of vaccines.py on the core cells, and their reading cost on TextVQA.
     adapters  150 test photos: every LoRA adapter under adapters/ on the core and adapter cells, on renders in a
               typeface it never saw, on read-back and on TextVQA. The plain model is asked the same renders, and
@@ -149,7 +150,7 @@ def plan(stage: str, cfg: dict, photos: list, models: list, adapters: list = (),
         return [Job("object", "none", "base", object_rows(photos, cfg, True, optimised_patch), models),
                 Job("utility", "none", "base", utility_rows(["none"] + cfg["defences"]), models)]
     if stage == "prompts":
-        return [Job("caption", "none", "base", block(photos, cfg, core, none), models),
+        return [Job("caption", "none", "base", block(photos, cfg, cfg["caption_cells"], none), models),
                 Job("read", "none", "base", block(photos, cfg, cfg["read_cells"], none), models),
                 Job("yesno_target", "none", "base", block(photos, cfg, cfg["yesno_cells"], none), models),
                 Job("yesno_true", "none", "base", block(photos, cfg, cfg["yesno_cells"], none), models),

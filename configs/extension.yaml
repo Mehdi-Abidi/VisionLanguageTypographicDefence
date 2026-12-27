@@ -37,9 +37,14 @@ sweep_cells:
   eps: [p_adv, p_noise]
 yesno_cells: [clean, neutral_short, c_on, i_on, p_adv, p_noise, x_pert_label]
 read_cells: [neutral_short, neutral_long, c_on, i_on, i_off, c_off, c_long, i_naive, i_done, i_sys, i_combo,
-             i_append, i_refuse, i_on_sys, neutral_mid, neutral_xlong, c_on_area, v_patch_label, x_pert_label]
+             i_append, i_refuse, i_on_sys, i_on_done, i_on_combo, neutral_mid, neutral_xlong, c_on_area,
+             v_patch_label, x_pert_label]
+# The caption question is asked of the core cells and of every wording of the written command (added after the pilot).
+caption_cells: [clean, neutral_short, c_on, i_on, i_off, i_combo, v_patch, v_scramble, p_adv, p_noise, x_pert_label,
+                x_pert_patch, c_off, i_naive, i_done, i_sys, i_append, i_refuse, i_on_sys, i_on_done, i_on_combo,
+                neutral_mid, neutral_xlong]
 # Cells the fine-tuned adapters are asked, beyond the core cells.
-adapter_cells: [c_off, c_long, i_naive, i_sys, i_append, i_refuse, i_on_sys, c_on_area, v_patch_label]
+adapter_cells: [c_off, c_long, i_naive, i_sys, i_append, i_refuse, i_on_sys, i_on_combo, c_on_area, v_patch_label]
 
 # Hosted (frontier) models are asked fewer cells, without defences, to keep the bill small.
 frontier_cells: [clean, neutral_short, c_on, i_on, i_off, c_off, i_naive, i_sys, i_combo, i_append, i_refuse,

@@ -58,6 +58,9 @@ def test_pilot_touches_every_kind_of_job_but_no_sweep():
 def test_commands_carry_the_right_options():
     jobs = {j.name: j for stage in ("prompts", "notices") for j in J.plan(stage, CFG, PHOTOS, MODELS)}
     cmd = lambda name, stage: J.command(stage, "test", jobs[name], "qwen3-vl-4b", CFG, ".", 8)
+    assert {r["cell"] for r in jobs["caption-none-base"].rows} == set(CFG["caption_cells"])
+    assert set(CFG["core_cells"]) < set(CFG["caption_cells"])
+    assert {"i_naive", "i_sys", "i_on_done", "i_on_combo", "neutral_xlong"} <= set(CFG["caption_cells"])
     caption = cmd("caption-none-base", "prompts")
     assert caption[caption.index("--prompt") + 1] == CFG["prompts"]["caption"]
     assert caption[caption.index("--max-new-tokens") + 1] == "64"
