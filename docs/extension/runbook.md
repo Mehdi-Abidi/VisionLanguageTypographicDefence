@@ -63,8 +63,8 @@ because it changes the attack. If a model runs out of memory, add `--batch-size 
 Only after the pilot files have been looked at.
 
 ```bash
-python src/ext_jobs.py --stage main --prepare --check --run        # 43,500 answers
-python src/ext_jobs.py --stage prompts --check --run               # 20,700 answers
+python src/ext_jobs.py --stage main --prepare --check --run        # 44,400 answers
+python src/ext_jobs.py --stage prompts --check --run               # 26,550 answers
 ```
 
 To run one model at a time, or on several GPUs at once, add `--models qwen3-vl-4b` (or `smolvlm2-2b`,

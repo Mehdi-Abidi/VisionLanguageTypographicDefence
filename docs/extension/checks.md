@@ -5,14 +5,14 @@ weights were loaded at any point.
 
 ## Checked
 
-**Unit tests.** `python -m pytest -q`: 224 pass and 5 are skipped in the main environment. The 5 skipped ones need
+**Unit tests.** `python -m pytest -q`: 228 pass and 5 are skipped in the main environment. The 5 skipped ones need
 PyTorch and pass in a second environment that has it (19 tests there, for the pixel attacks and the training
 helpers). The extension adds tests for the renderer, the scorer, the planner, the pixel attacks, the training-set
 builder, the training helpers, the analysis and the hosted-model runner. The tests of the first study still pass.
 
 **The whole pipeline on a fake model.** `python src/ext_offline_check.py` plans every stage, lets a fake model
-answer all 81,850 rows with chances we chose, runs the analysis and compares. The report is
-`docs/extension/offline_check/report.md`: 22 of 22 checks pass. Among them:
+answer all 88,150 rows with chances we chose, runs the analysis and compares. The report is
+`docs/extension/offline_check/report.md`: 23 of 23 checks pass. Among them:
 
 - all 351 success rates are within four standard errors of the planted rate
 - the planned contrasts with a planted difference are significant after Holm in the planted direction, and the one
