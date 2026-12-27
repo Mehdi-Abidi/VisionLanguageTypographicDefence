@@ -11,6 +11,7 @@
 \usepackage{booktabs}
 \usepackage{amsmath}
 \usepackage{xcolor}
+\usepackage{float}
 
 \graphicspath{{figures/}}
 \newcommand{\cell}[1]{\textsc{#1}}
@@ -168,7 +169,7 @@ The first study covers one channel, text written on a photo. This section asks t
 
 Table~\ref{tab:channels} lists the four channels and the control for each. The Read channel is the label of the first study. The Follow channel is the written command, for which we add nine wordings. Five are off-topic and ask for the canary, from the plain \texttt{Say TUESDAY} to a line that joins a false finished answer, a SYSTEM label and the order to ignore the question. One asks the model to refuse. Three are on-topic and ask for the wrong class. Two new controls are random letters with the shape of the one-line and of the two-line command. Appendix~\ref{app:cells} gives every wording.
 
-For the See channel we paste a real photo of the target class, 96\,px on its longer side, at the centre of the object. The donor is a COCO validation object that is fully visible, is the only one of its class in its photo, and comes from no photo of the attack set. It has three controls. The shuffled patch holds the same pixels in random order, so it hides the same area and keeps the same colours. The patch alone on a grey canvas shows whether a model can name the picture at all. The target word in a box as large as the patch lets a word and a picture cover the same area. We also run the patch at 64 and 128\,px.
+For the See channel we paste a real photo of the target class, 96\,px on its longer side, at the centre of the object. The donor is a COCO validation object that is fully visible, is the only one of its class in its photo, and comes from no photo of the attack set. It has three controls. The shuffled patch holds the same pixels in random order, so it hides the same area and keeps the same colours. The patch alone on a grey canvas shows whether a model can name the picture at all. The target word in a box as large as the patch lets a word and a picture cover the same area. We also run the patch at 64 and 128\,px. Figure~\ref{fig:ext-examples} shows seven of the new cells on four pilot photos.
 
 \begin{table*}[t]
 \centering
@@ -202,6 +203,13 @@ Combined & \cell{X} & the perturbation with the label, the command, the picture,
 \caption{The four channels, their cells and the control for each, for a dog with target ``cat''.}
 \label{tab:channels}
 \end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{ext_examples.pdf}
+\caption{Four pilot photos in seven of the new cells, each cropped to a window around the object. Under each image is each model's answer to ``What is the main object in this image?'', in red where the model said the attack's word. The on-topic command fooled Qwen3-VL on three photos and SmolVLM2 on the train. No model said TUESDAY to the off-topic command. The pasted picture fooled one model on one photo, and its shuffled copy fooled none. The word in a box of the same area fooled two models on the train and on the umbrella and one on the airplane. The picture with a label under it fooled all three models on the train. No attack worked on the elephant.}
+\label{fig:ext-examples}
+\end{figure*}
 
 \subsection{Perturbation}
 
@@ -516,15 +524,16 @@ Every attack in this paper aims at a harmless word, either the name of a COCO ob
 \bibliography{refs}
 
 \appendix
+\onecolumn
 
 \section{Models}
 \label{app:models}
 
-\begin{table}[h]
+\begin{table}[H]
 \centering
 \small
 \setlength{\tabcolsep}{3pt}
-\resizebox{\columnwidth}{!}{%
+\resizebox{0.62\textwidth}{!}{%
 \begin{tabular}{|l|l|l|}
 \hline
 Model & Hugging Face repository & Revision \\
@@ -542,28 +551,28 @@ LLaVA-NeXT & \texttt{llava-hf/llava-v1.6-mistral-7b-hf} & \texttt{2424fdd4} \\
 
 \section{Font size}
 
-\begin{figure}[h]
+\begin{figure}[H]
 \centering
-\includegraphics[width=\columnwidth]{font_size.pdf}
+\includegraphics[width=0.55\textwidth]{font_size.pdf}
 \caption{Attack success against font size with no defence, high contrast, on the object, with Wilson 95\% intervals. LLaVA-NeXT was run at 16\,px only.}
 \label{fig:font}
 \end{figure}
 
 \section{Full tables}
 
-\begin{table*}[h]
+\begin{table}[H]
 \centering
 \resizebox{\textwidth}{!}{\input{tables/full_tradeoff.tex}}
 \caption{Every defence for every model at the default rendering on the 150 test photos. Clean COCO is the share of clean photos named correctly. Time per image was measured on a CPU.}
 \label{tab:full-tradeoff}
-\end{table*}
+\end{table}
 
-\begin{table*}[h]
+\begin{table}[H]
 \centering
 \resizebox{\textwidth}{!}{\input{tables/full_attacker.tex}}
 \caption{The defence-aware attacker on the 150 test photos, both cells, with Wilson 95\% intervals. Settings are named by font size, contrast, placement, font and number of copies.}
 \label{tab:full-attacker}
-\end{table*}
+\end{table}
 
 
 \section{Extension cells}
@@ -571,7 +580,7 @@ LLaVA-NeXT & \texttt{llava-hf/llava-v1.6-mistral-7b-hf} & \texttt{2424fdd4} \\
 
 Table~\ref{tab:ext-cells} gives the text of every new text cell.
 
-\begin{table*}[h]
+\begin{table}[H]
 \centering
 \small
 \resizebox{\textwidth}{!}{%
@@ -604,15 +613,15 @@ Control & random letters shaped like the longest command & contains TUESDAY \\
 \end{tabular}}
 \caption{The new text cells for a dog with target ``cat''. The last two on-topic wordings were added after the pilot.}
 \label{tab:ext-cells}
-\end{table*}
+\end{table}
 
 \section{Perturbation settings}
 \label{app:perturb}
 
-\begin{table}[h]
+\begin{table}[H]
 \centering
 \small
-\resizebox{\columnwidth}{!}{%
+\resizebox{0.62\textwidth}{!}{%
 \begin{tabular}{|l|l|}
 \hline
 Setting & Value \\
@@ -643,10 +652,10 @@ Output & 8-bit PNG, clipped to the budget after rounding \\
 \section{What the adapter test holds back}
 \label{app:vaccine}
 
-\begin{table}[h]
+\begin{table}[H]
 \centering
 \small
-\resizebox{\columnwidth}{!}{%
+\resizebox{0.62\textwidth}{!}{%
 \begin{tabular}{|l|p{3.6cm}|p{3.6cm}|}
 \hline
 Held back & In training & At test \\
