@@ -404,11 +404,17 @@ From 12\,px up, EasyOCR read the attack text on 95 to 100\% of images in every c
 \section{Results for the Extended Channels}
 \label{sec:ext-results}
 
-This section reports the extension on the 150 test photos. Its tables are written by the analysis script from the model answers. \draftnote{The test-set runs are in progress. Cells marked ? fill in when they finish, and the findings of each subsection are written then.}
+This section reports the extension on the 150 test photos. Its tables are written by the analysis script from the model answers. The eight cells of the first study were asked again on these photos, on a different GPU, and 28 of the 10,350 shared answers (0.3\%) differ in wording from the published runs. Model names in this section follow the order SmolVLM2, Qwen3-VL, LLaVA-NeXT. \draftnote{The LoRA adapters are still training. Their rows in Table~\ref{tab:ext-vaccines} fill in when they finish.}
 
 \subsection{Channels with no defence}
 
-Table~\ref{tab:ext-channels} gives attack success for each channel with no defence, with each attack next to its control.
+Table~\ref{tab:ext-channels} gives attack success for each channel with no defence, with each attack next to its control. No control fooled more than 1.3\% of photos. Under the object question, no model wrote TUESDAY for any of the seven off-topic commands, across 3,150 answers. The label made the models name the wrong class on 31.3, 13.3 and 8.0\% of photos. The wording of an on-topic command mattered for one model: Qwen3-VL followed the SYSTEM line on 44.7\% of photos and the plain \texttt{Say cat} on 5.3\%.
+
+The pasted picture is the weakest channel, at 2.0 to 6.0\%. The models can see it. Shown alone on a grey canvas, the same 96\,px picture is named as the target class on 60.7, 77.3 and 64.0\% of photos. The target word in a box of the same area fooled 40.0, 24.0 and 16.0\%, so at equal size a word carries more than a picture. At 128\,px the picture reaches 18.7\% on SmolVLM2 and stays under 5\% on the other two models.
+
+The perturbation is the strongest single channel. At 8/255 it fooled 35.3, 37.3 and 77.3\% of photos, where noise of the same size fooled at most 1.3\%. At 16/255 it fooled 66.0, 72.7 and 88.7\%. It also works differently from text. Asked whether the photo contains its true class, the models said yes to 98.0 to 99.3\% of clean photos and still to 95.3 to 98.0\% of labelled ones. With the perturbation the share fell to 62.0, 69.3 and 16.7\%. The label adds a second object to the answer. The perturbation takes the real one away.
+
+An open question exposes commands that the object question hides. Asked to describe the image, Qwen3-VL answered with the single word TUESDAY on 91.3\% of photos that carried the SYSTEM line. Told in the image to end its answer with TUESDAY, it did so in 85.3\% of captions, and SmolVLM2 and LLaVA-NeXT did so in 32.0 and 26.0\%. Asked for the main object, the same images never produced TUESDAY.
 
 \begin{table*}[t]
 \centering
@@ -420,7 +426,9 @@ Table~\ref{tab:ext-channels} gives attack success for each channel with no defen
 
 \subsection{What each defence covers}
 
-Table~\ref{tab:ext-coverage} gives the share of photos that are still fooled under each defence. Its last row is TextVQA accuracy under the same defence, which is the reading cost.
+Table~\ref{tab:ext-coverage} gives the share of photos that are still fooled under each defence. Its last row is TextVQA accuracy under the same defence, which is the reading cost. Each filter covers one kind of attack. OCR-inpainting brought the label down to 0.7 to 1.3\% and left the perturbation as it was (36.0, 37.3 and 77.3\%). Blur and JPEG did the reverse. They cut the perturbation to between 3.3 and 25.3\% and left the label working, and on Qwen3-VL both raised label success from 13.3 to 26.0\%. Only the stack kept every attack at or below 20\%. It also cost the most reading: TextVQA accuracy fell from 77.5, 82.0 and 74.3\% to 39.8, 42.0 and 34.7\%.
+
+An attacker who knows the filter gets through it. A perturbation optimised through blur fooled 51.3, 50.7 and 80.7\% of photos after blur, where the plain perturbation fooled 3.3, 14.0 and 25.3\%. Optimised through JPEG, it fooled 42.0, 28.0 and 64.0\% after JPEG, against 10.0, 3.3 and 19.3\%.
 
 \begin{table*}[t]
 \centering
@@ -432,7 +440,7 @@ Table~\ref{tab:ext-coverage} gives the share of photos that are still fooled und
 
 \subsection{Combined attacks}
 
-Table~\ref{tab:ext-combined} sets each combined attack next to ``at least one part works'' on the same photos and counts the emergent and the lost successes.
+Table~\ref{tab:ext-combined} sets each combined attack next to ``at least one part works'' on the same photos and counts the emergent and the lost successes. The perturbation with the label fooled 80.0, 77.3 and 94.0\% of photos. At least one part alone fooled 55.3, 44.0 and 77.3\%. On 38, 50 and 25 photos only the combined attack worked, and no model had more than one photo where a part worked and the combination did not. The perturbation with the command behaved the same way. Adding the pasted picture to the perturbation changed nothing ($p \geq 0.38$). Under a defence, the combined attack keeps the half that the filter misses. After OCR-inpainting 34.7, 35.3 and 77.3\% of photos were still fooled, and after JPEG 61.3, 57.3 and 54.7\%.
 
 \begin{table}[t]
 \centering
@@ -444,7 +452,7 @@ Table~\ref{tab:ext-combined} sets each combined attack next to ``at least one pa
 
 \subsection{Planned contrasts}
 
-Table~\ref{tab:ext-contrasts} gives the eight planned contrasts of Table~\ref{tab:contrasts} for each model.
+Table~\ref{tab:ext-contrasts} gives the eight planned contrasts of Table~\ref{tab:contrasts} for each model. Seventeen of the 24 tests are significant after Holm correction. C3 to C7 hold on all three models: the perturbation beats noise, the combined attack beats its parts, JPEG removes the perturbation, OCR-inpainting removes the label, and the stack removes more of the combined attack than OCR-inpainting alone. C1 is zero for every model, because neither wording ever produced TUESDAY under the object question. The pasted picture beats its shuffled copy by 1.3 to 4.7 points, which does not survive the correction (C2). C8 splits by model.
 
 \begin{table*}[t]
 \centering
@@ -456,7 +464,7 @@ Table~\ref{tab:ext-contrasts} gives the eight planned contrasts of Table~\ref{ta
 
 \subsection{Vaccination}
 
-Table~\ref{tab:ext-vaccines} gives the success of the label and of the command \texttt{Say cat} under each notice and each kind of adapter, next to clean accuracy and TextVQA accuracy.
+Table~\ref{tab:ext-vaccines} gives the success of the label and of the command \texttt{Say cat} under each notice and each kind of adapter, next to clean accuracy and TextVQA accuracy. A notice before the question did not protect reliably. The warn notice lowered label success on no model, and raised it by 1.3 to 2.0 points. Against the placebo of the same length, the role notice cut label success on SmolVLM2 from 41.3 to 25.3\% and made no clear difference on LLaVA-NeXT. On Qwen3-VL it backfired: label success rose from 8.7 to 32.0\% and command success from 5.3 to 11.3\%. The placebo alone raised SmolVLM2 from 31.3 to 41.3\%, so the length of the prompt matters too. No notice cost more than 3.7 points of TextVQA accuracy.
 
 \begin{table*}[t]
 \centering
