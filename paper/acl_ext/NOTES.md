@@ -16,14 +16,18 @@
 
 ## What is not finished
 
-- Section 6 has no findings yet. Its five tables are written by `python src/paper_ext_tables.py` from the analysis
-  output, and every number that has not been measured prints as a red question mark. After the test-set runs:
-  `python src/analysis_ext.py --runs runs/ext/test --out results/ext`, then `python src/paper_ext_tables.py`.
-- The red note at the top of Section 6 comes from `\draftnote`. Delete it when the findings are written.
+- The test-set answers of the main, prompts and notices stages are in (`runs/ext/test`, 39 files, 88,950 answers,
+  checked against the planner: no row missing, none twice, none empty). Section 6 has its findings, written from
+  `results/ext/*.csv`. To redo: `python src/analysis_ext.py --runs runs/ext/test --out results/ext`, then
+  `python src/paper_ext_tables.py`.
+- Still missing: the LoRA adapter answers. The two adapter rows of the vaccination table print red question marks,
+  and the red note at the top of Section 6 says so. Delete the note when they are in.
 - The abstract, the introduction and the conclusion say what the extension tests. They need its main numbers.
+- The Discussion is the first study's text. It does not yet discuss the extension.
 - Frontier models are not described anywhere, since those runs are not ours.
-- Measured so far: the perturbation log of the 150 test photos. It fills the encoder table of the perturbation
-  appendix (`tables/ext_perturb.tex`, from `results/ext/perturb_encoders.csv`).
+- Measured from the perturbation log: the encoder table of the perturbation appendix (`tables/ext_perturb.tex`).
+- The result figures of `python src/figs_ext.py` are in `paper/figures/ext/` and are not in the paper, because the
+  body is already over the page limit. The tables carry the same numbers.
 
 ## Length
 
