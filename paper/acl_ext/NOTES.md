@@ -20,8 +20,8 @@
   checked against the planner: no row missing, none twice, none empty). Section 6 has its findings, written from
   `results/ext/*.csv`. To redo: `python src/analysis_ext.py --runs runs/ext/test --out results/ext`, then
   `python src/paper_ext_tables.py`.
-- Still missing: the LoRA adapter answers. The two adapter rows of the vaccination table print red question marks,
-  and the red note at the top of Section 6 says so. Delete the note when they are in.
+- The LoRA answers are in too (57 files, 132,000 answers). No table cell is pending and the red note is gone.
+  The adapter records are in `results/ext/adapters_meta/`.
 - The abstract, the introduction and the conclusion say what the extension tests. They need its main numbers.
 - The Discussion is the first study's text. It does not yet discuss the extension.
 - Frontier models are not described anywhere, since those runs are not ours.
