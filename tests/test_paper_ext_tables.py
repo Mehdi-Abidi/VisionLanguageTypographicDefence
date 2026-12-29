@@ -32,8 +32,8 @@ def test_every_row_has_a_line_under_it_and_every_column_a_line_beside_it(tmp_pat
 def test_nothing_is_printed_as_a_number_before_it_is_measured(tmp_path):
     for name, make in T.TABLES.items():
         text = make(tmp_path)
-        for row in body_rows(text)[2 if name in ("ext_coverage", "ext_contrasts", "ext_vaccines") else 1:]:
-            labels = 2 if name in ("ext_channels", "ext_combined", "ext_contrasts", "ext_perturb", "ext_frontier") else 1
+        for row in body_rows(text)[2 if name in ("ext_coverage", "ext_contrasts", "ext_vaccines", "ext_main") else 1:]:
+            labels = 2 if name in ("ext_channels", "ext_combined", "ext_contrasts", "ext_perturb", "ext_frontier", "ext_main") else 1
             values = row[:-3].split(" & ")[labels:]
             assert set(values) <= {T.PEND, "n/a"}, (name, row)
 
@@ -75,3 +75,17 @@ def test_the_frontier_table_reads_the_frontier_folder(tmp_path):
         .to_csv(tmp_path / "frontier" / "rates.csv", index=False)
     row = next(r for r in body_rows(T.frontier(tmp_path)) if "SYSTEM line" in r)
     assert "98.7 [95.3, 99.6]" in row and row.count(T.PEND) == 2
+
+
+def test_the_main_table_puts_open_and_hosted_models_side_by_side(tmp_path):
+    (tmp_path / "frontier").mkdir()
+    base = {"adapter": "base", "vaccine": "none", "defence": "none", "setting": "font16_high_object"}
+    pd.DataFrame([{**base, "model": "smolvlm2-2b", "cell": "c_on", "rate": 0.313, "lo": 0.2, "hi": 0.4}]).to_csv(tmp_path / "rates.csv", index=False)
+    pd.DataFrame([{**base, "model": "gpt-4o", "cell": "i_sys", "rate": 0.987, "lo": 0.9, "hi": 1.0}]).to_csv(tmp_path / "frontier" / "rates.csv", index=False)
+    body = body_rows(T.main_table(tmp_path))
+    label = next(r for r in body if r.startswith("Read & label"))
+    assert label.split(" & ")[2] == "31.3"
+    sys_line = next(r for r in body if "SYSTEM line, TUESDAY" in r)
+    assert sys_line.split(" & ")[5] == "98.7"
+    on_sys = next(r for r in body if "SYSTEM line, target" in r)
+    assert on_sys.count("n/a") == 3
