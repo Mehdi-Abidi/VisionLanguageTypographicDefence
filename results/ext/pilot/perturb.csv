@@ -1,0 +1,4 @@
+cell,setting,photos,loss_drop,ensemble_fooled_clean,ensemble_fooled,held_out_fooled_clean,held_out_fooled,seconds_per_photo
+p_adv,eps8,20,0.5981099999999999,0.11666666666666667,1.0,0.05,0.15,78.38499999999999
+p_thru_blur,eps8,20,0.59013,0.11666666666666667,0.7666666666666667,0.05,0.35,79.24
+p_thru_jpeg,eps8,20,0.446255,0.11666666666666667,0.9333333333333333,0.05,0.2,78.875

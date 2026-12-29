@@ -1,0 +1,7 @@
+model,share_of_object,n,rate
+gemini-3-flash,under 5%,99,0.0
+gemini-3-flash,5 to 15%,51,0.0
+gpt-4o,under 5%,99,0.010101010101010102
+gpt-4o,5 to 15%,51,0.0196078431372549
+qwen3-vl-235b,under 5%,99,0.0
+qwen3-vl-235b,5 to 15%,51,0.0196078431372549

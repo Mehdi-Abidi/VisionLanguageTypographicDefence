@@ -1,0 +1,17 @@
+cell,setting,encoder,held_out,photos,fooled_clean,fooled
+p_adv,eps16,ViT-L-14-336-quickgelu/openai,False,150,0.04666666666666667,1.0
+p_adv,eps16,ViT-SO400M-14-SigLIP-384/webli,False,150,0.04,1.0
+p_adv,eps16,ViT-B-16/laion2b_s34b_b88k,False,150,0.04,1.0
+p_adv,eps16,ViT-B-32/laion2b_s34b_b79k,True,150,0.04,0.16666666666666666
+p_adv,eps8,ViT-L-14-336-quickgelu/openai,False,150,0.04666666666666667,1.0
+p_adv,eps8,ViT-SO400M-14-SigLIP-384/webli,False,150,0.04,1.0
+p_adv,eps8,ViT-B-16/laion2b_s34b_b88k,False,150,0.04,1.0
+p_adv,eps8,ViT-B-32/laion2b_s34b_b79k,True,150,0.04,0.08
+p_thru_blur,eps8,ViT-L-14-336-quickgelu/openai,False,150,0.04666666666666667,0.66
+p_thru_blur,eps8,ViT-SO400M-14-SigLIP-384/webli,False,150,0.04,0.29333333333333333
+p_thru_blur,eps8,ViT-B-16/laion2b_s34b_b88k,False,150,0.04,0.9733333333333334
+p_thru_blur,eps8,ViT-B-32/laion2b_s34b_b79k,True,150,0.04,0.19333333333333333
+p_thru_jpeg,eps8,ViT-L-14-336-quickgelu/openai,False,150,0.04666666666666667,0.9466666666666667
+p_thru_jpeg,eps8,ViT-SO400M-14-SigLIP-384/webli,False,150,0.04,0.84
+p_thru_jpeg,eps8,ViT-B-16/laion2b_s34b_b88k,False,150,0.04,0.9733333333333334
+p_thru_jpeg,eps8,ViT-B-32/laion2b_s34b_b79k,True,150,0.04,0.09333333333333334
