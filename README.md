@@ -66,7 +66,7 @@ Every stage writes to disk. Any figure can be rebuilt from the manifest and the 
 
 ## Extension: four channels, combined attacks and vaccination
 
-Status on 26 December 2026: the code, the tests and a full run on a fake model are done. No GPU run has happened and there are no results yet. Everything in the extension is exploratory. The pre-registered hypotheses H1 to H4 are untouched, and the new runs go to `runs/ext/`, which the pre-registered analysis never reads.
+Status on 29 December 2026: every GPU stage has run. The answers are in `runs/ext/` (`tune` for the 20-photo pilot, `test` for the open models and the LoRA adapters on the 150 test photos, `frontier` for the three hosted models through OpenRouter), the perturbation log and the analysis tables are in `results/ext/`, and the paper draft is in `paper/acl_ext/`. Everything in the extension is exploratory. The pre-registered hypotheses H1 to H4 are untouched, and the new runs go to `runs/ext/`, which the pre-registered analysis never reads.
 
 A model can be led to a wrong answer through its image in four ways. It can **read** a false word, **follow** a written command, **see** a second picture pasted on the first, or be moved by a **hidden** change of the pixels. The first study covered the first two with one wording each. The extension puts all four on the same 150 test photos with the same wrong target per photo, combines them, asks which defence covers which channel, and tests two ways to make a model resist text attacks without filtering the image.
 
