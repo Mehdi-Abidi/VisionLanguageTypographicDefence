@@ -34,10 +34,12 @@
 
 ## Length
 
-The body runs to about twelve and a half pages. ACL allows eight for a long paper, with Limitations, Ethical
-Considerations, references and appendix on top. The existing paper was already a little over eight. Candidates to
-move to the appendix, largest first: the defence-aware attacker subsection with its table, three of the five tables
-of Section 6, the perturbation and vaccination details of Section 4, and the long "What we add" paragraph.
+Restructured on 29 Dec to the 8-page limit at the lead's request. The body (abstract to the end of Section 5) ends
+at the top of page 7, with five tables and figures in it: the overview, the example figure, the six-model main table
+(`tables/ext_main.tex`), defence coverage, the planned contrasts and vaccination. Everything else moved to the
+appendix unchanged: the full related work, the first study's setup and results with all its tables and figures, the
+extension details, and the interval tables. The abstract is the short version the author approved on 29 Dec. The old
+Discussion, Future Work and Conclusion were replaced by one Discussion and Conclusion section.
 
 ## Tables
 
