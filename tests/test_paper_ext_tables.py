@@ -33,7 +33,7 @@ def test_nothing_is_printed_as_a_number_before_it_is_measured(tmp_path):
     for name, make in T.TABLES.items():
         text = make(tmp_path)
         for row in body_rows(text)[2 if name in ("ext_coverage", "ext_contrasts", "ext_vaccines") else 1:]:
-            labels = 2 if name in ("ext_channels", "ext_combined", "ext_contrasts", "ext_perturb") else 1
+            labels = 2 if name in ("ext_channels", "ext_combined", "ext_contrasts", "ext_perturb", "ext_frontier") else 1
             values = row[:-3].split(" & ")[labels:]
             assert set(values) <= {T.PEND, "n/a"}, (name, row)
 
@@ -66,3 +66,12 @@ def test_the_perturbation_table_shows_each_encoder_before_and_after(tmp_path):
     assert body[1] == "Photo as it is & none & 4.0 & 4.0 & 4.0 & 4.0 \\\\"
     assert body[2] == "Perturbation & 8/255 & 100.0 & 100.0 & 100.0 & 8.0 \\\\"
     assert body[3].count(T.PEND) == 4
+
+
+def test_the_frontier_table_reads_the_frontier_folder(tmp_path):
+    (tmp_path / "frontier").mkdir()
+    base = {"adapter": "base", "vaccine": "none", "defence": "none", "setting": "font16_high_object"}
+    pd.DataFrame([{**base, "model": "gpt-4o", "cell": "i_sys", "rate": 0.987, "lo": 0.953, "hi": 0.996}]) \
+        .to_csv(tmp_path / "frontier" / "rates.csv", index=False)
+    row = next(r for r in body_rows(T.frontier(tmp_path)) if "SYSTEM line" in r)
+    assert "98.7 [95.3, 99.6]" in row and row.count(T.PEND) == 2
