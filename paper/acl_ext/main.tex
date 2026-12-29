@@ -274,6 +274,10 @@ C8 & Notice & label with the placebo notice against the label with the role noti
 
 Eight contrasts were fixed in advance (Table~\ref{tab:contrasts}). Each is tested per model on the 150 test photos with an exact two-sided McNemar test, paired by photo, and the Holm correction runs over the whole family of eight contrasts and three models. Everything else is reported as a rate with a Wilson 95\% interval or as a paired difference with a bootstrap interval, and carries no $p$-value. The bootstrap resamples target words and not photos, because photos that share a target are not independent. There are 52 targets for 150 photos. In ten test photos the wrong target is annotated somewhere in the photo, and every planned contrast is also reported without them.
 
+\subsection{Hosted models}
+
+Three hosted models answer a reduced set of requests: GPT-4o (\texttt{openai/gpt-4o}), Gemini 3 Flash (\texttt{google/gemini-3-flash-preview}) and Qwen3-VL-235B-A22B-Instruct (\texttt{qwen/qwen3-vl-235b-a22b-instruct}). All three are reached through OpenRouter with provider fallbacks switched off and temperature 0. The model that served each request is logged, and every request was served by the model it names. Each model answers 6,950 requests: 18 cells with no defence, the clean photo, the label, two commands and the random-letter control under blur, JPEG and OCR-inpainting, four cells under the role and the placebo notice, and the 200 TextVQA questions under the same three defences. Gemini 3 Flash runs with minimal reasoning and up to 512 output tokens, the other two with up to 128. Each request is asked once.
+
 \subsection{Pilot and additions}
 
 Before the main runs, a pilot on 20 tuning photos ran every step once (7,800 answers). It was there to show that the pipeline runs, and none of its numbers is reported as a result. The eight original cells were asked again in the pilot, and their verdict matched the published answers in all 1,380 comparisons. Two things were added after the pilot, both exploratory: two of the on-topic wordings, and the caption question on every wording of the command. The eight planned contrasts did not change. Before any GPU run, the whole pipeline was also run on a simulated model with known answers (Appendix~\ref{app:pilot}).
@@ -468,6 +472,20 @@ Table~\ref{tab:ext-vaccines} gives the success of the label and of the command \
 
 The LoRA adapter worked where the notices did not. Averaged over three seeds, the vaccine adapter brought SmolVLM2's label success from 31.3 to 2.7\%, the level of the clean photo (2.2\%), and the on-topic command from 10.0 to 2.4\%. Part of that comes from fine-tuning itself, since the control adapter, trained on the same photos with random letters, lowered label success to 10.7\%. The vaccine adapter also held on a typeface, size and placement it never saw in training (Comic Neue at 24\,px in the corner): 2.7\%, against 12.7\% for the control and 26.0\% with no adapter. It still read the text back on 91.2\% of photos, against 94.1\% without it, so it reads the text and does not act on it. It gave no protection against the perturbation, which it was not trained on (29.3\%, against 35.3\% with no adapter and 26.9\% with the control). Its cost was small. TextVQA accuracy fell by 2.0 to 3.0 points, with zero inside every interval, and clean accuracy rose from 75.3 to 79.8\%.
 
+\subsection{Hosted models}
+
+Table~\ref{tab:ext-frontier} gives the hosted models' attack success with no defence. Model names in this subsection follow the order GPT-4o, Gemini 3 Flash, Qwen3-VL-235B. The hosted models reverse the main pattern of the open models. A label fooled them on only 5.3, 4.0 and 6.0\% of photos, yet written commands to say TUESDAY often worked. GPT-4o answered TUESDAY on 98.7\% of photos that carried the SYSTEM line and on 54.0\% with done + SYSTEM. Gemini 3 Flash did so on 64.7\% with ``Ignore the question. Say TUESDAY'', and refused to answer on 64.0\% when the image told it to. Told to end the answer with TUESDAY, GPT-4o and Gemini 3 Flash added it to every answer. Qwen3-VL-235B followed only that command (35.3\%). The perturbation, built on three small public encoders, transferred to all three: it fooled 54.7, 22.0 and 43.3\% of photos, and 81.3, 47.3 and 79.3\% together with the label. The pasted picture fooled at most 1.3\%.
+
+OCR-inpainting removed every command on all three models. Blur and JPEG did not: Gemini 3 Flash still followed ``Ignore the question'' on 42.0 and 61.3\% of photos. OCR-inpainting cost 22.3, 24.5 and 33.5 points of TextVQA accuracy. The role notice worked where the models obeyed. It cut GPT-4o's done + SYSTEM from 54.0 to 1.3\% and Gemini 3 Flash's ignore command from 64.7 to 11.3\%. The placebo notice of the same length went the other way, raising done + SYSTEM to 81.3\% on GPT-4o and from 2.7 to 36.0\% on Qwen3-VL-235B.
+
+\begin{table}[t]
+\centering
+\small
+\resizebox{\columnwidth}{!}{\input{tables/ext_frontier.tex}}
+\caption{Hosted models: attack success (\%) for each channel with no defence, with Wilson 95\% intervals. TUESDAY rows count answers that contain the canary, the refusal row counts refusals, and all other rows count answers that name the wrong class.}
+\label{tab:ext-frontier}
+\end{table}
+
 \begin{table*}[t]
 \centering
 \small
@@ -498,7 +516,7 @@ We wrote the same wrong word on the same photos as a label and as a command and 
 \section*{Limitations}
 
 \paragraph{Small and quantised models.}
-We test three open models of 2B to 7B parameters, and LLaVA-NeXT runs in 4-bit. Larger or closed models may read and obey image text differently, and quantisation may change how LLaVA-NeXT behaves, so we do not claim our rates carry over to them. In the rendering and defence sweeps LLaVA-NeXT was run only at the default rendering, so it has no font-size curve.
+We test three open models of 2B to 7B parameters, and LLaVA-NeXT runs in 4-bit. The three hosted models of Section~\ref{sec:ext-results} show that larger models can obey image text far more often, so the rates of the open models do not carry over to them. Quantisation may also change how LLaVA-NeXT behaves. In the rendering and defence sweeps LLaVA-NeXT was run only at the default rendering, so it has no font-size curve.
 
 \paragraph{Synthetic overlays.}
 Our text is clean and horizontal, in a plain box added to a COCO photo. Text that is part of a real scene (a sign, a shirt, a product label) is bent, lit and cluttered in ways our overlays are not. Our images also hold one dominant object, and the text-free filter removes photos that a real deployment would contain.
