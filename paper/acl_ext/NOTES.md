@@ -24,7 +24,10 @@
   The adapter records are in `results/ext/adapters_meta/`.
 - The abstract, the introduction and the conclusion say what the extension tests. They need its main numbers.
 - The Discussion is the first study's text. It does not yet discuss the extension.
-- Frontier models are not described anywhere, since those runs are not ours.
+- Hosted models (GPT-4o, Gemini 3 Flash, Qwen3-VL-235B through OpenRouter, run by the lead on 29 Dec): Section 4.9 and
+  Section 6.6, table `tables/ext_frontier.tex` from `results/ext/frontier/rates.csv`
+  (`python src/analysis_ext.py --runs runs/ext/frontier --out results/ext/frontier --no-bridge`). They obey written
+  commands far more than the open models, which the Discussion does not yet reflect.
 - Measured from the perturbation log: the encoder table of the perturbation appendix (`tables/ext_perturb.tex`).
 - The result figures of `python src/figs_ext.py` are in `paper/figures/ext/` and are not in the paper, because the
   body is already over the page limit. The tables carry the same numbers.
