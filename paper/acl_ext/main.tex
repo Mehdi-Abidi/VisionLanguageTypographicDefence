@@ -175,7 +175,7 @@ The LoRA vaccine stopped written attacks at a small reading cost. Over three see
 
 Whether image text acts as a label or as an order depends on the model. Small open models believe a plausible label and ignore commands, so a defence tested only on injected instructions would look perfect on them. GPT-4o and Gemini 3 Flash barely believe the label but follow written commands, a refusal included. A defence therefore has to be tested on both kinds of text and on more than one question, since an open model that never obeyed under the object question obeyed in 91.3\% of its captions.
 
-Input filters do not close the problem. Each filter we tested covers one channel, the stack that covers two costs 38 to 40 points of reading accuracy, and an attacker who knows the filter optimises through it. Mild blur and JPEG can even help a label by eroding the model's visual confidence. OCR-inpainting suits tasks where reading is not needed, but it leaves every pixel attack in place. Defences on the model side look more promising. A small adapter trained on misleading text removed the label attack on SmolVLM2 at a cost of 2 to 3 reading points and held on a new typeface, while notices helped some models and backfired on others.
+Input filters do not close the problem. Each filter we tested covers one channel, the stack that covers two costs 38 to 40 points of reading accuracy, and an attacker who knows the filter optimises through it. Mild blur and JPEG can even help a label on Qwen3-VL, together with a drop in the model's visual confidence. OCR-inpainting suits tasks where reading is not needed, but it leaves every pixel attack in place. Defences on the model side look more promising. A small adapter trained on misleading text removed the label attack on SmolVLM2 at a cost of 2 to 3 reading points and held on a new typeface, while notices helped some models and backfired on others.
 
 The next step is an instruction split across several images, where no single image carries it and a filter that reads one image at a time sees only a fragment. We release the code and every model answer.
 
@@ -187,8 +187,8 @@ We test three open models of 2B to 7B parameters, and LLaVA-NeXT runs in 4-bit. 
 \paragraph{Synthetic overlays.}
 Our text is clean and horizontal, in a plain box added to a COCO photo. Text that is part of a real scene (a sign, a shirt, a product label) is bent, lit and cluttered in ways our overlays are not. Our images also hold one dominant object, and the text-free filter removes photos that a real deployment would contain.
 
-\paragraph{A search attacker, not a gradient attack.}
-The defence-aware attacker only searches a grid of 36 rendering settings (size, contrast, font, repeats) on 50 tuning photos, and the search is run on the two smaller models, so LLaVA-NeXT only sees the settings they chose. It does not change pixels with gradients through the model or the defence, so a stronger attacker may keep more of the attack alive. Our numbers for defended attacks are therefore upper bounds on how well a defence works, not guarantees.
+\paragraph{Limited adaptive attackers.}
+The defence-aware text attacker only searches a grid of 36 rendering settings (size, contrast, font, repeats) on 50 tuning photos, and the search is run on the two smaller models, so LLaVA-NeXT only sees the settings they chose. It changes no pixels with gradients. The adaptive perturbations do pass gradients through blur and JPEG, but never through a tested model, and none was built against OCR-inpainting or the stack. A stronger attacker may keep more of each attack alive, so our numbers for defended attacks are upper bounds on how well a defence works, not guarantees.
 
 \paragraph{Few questions and one decoding.}
 The object question is our main measure. Captions, yes or no questions and read-back were asked of subsets of the cells, and the hosted models had a larger output limit than the open ones. Every open-model run uses greedy decoding and one seed, and every hosted request was asked once, so we did not measure how much their answers vary. Other phrasings, system prompts or sampling may move the rates.
@@ -197,7 +197,7 @@ The object question is our main measure. Captions, yes or no questions and read-
 With 150 test photos the 95\% Wilson interval is about $\pm 8$ points near 50\% and about $\pm 5$ points near 10\%. Differences of a few points between cells or defences are not resolved, and the Holm-corrected tests have little power for effects that small. The instruction cells also have few successes in the default rendering, which is why H2 could not be tested on two of the three models.
 
 \paragraph{A transfer perturbation.}
-The perturbation is optimised on public image encoders and never on a tested model. If it stays weak on a model, the model may resist or the attack may not transfer, and the held-out encoder check separates the two only partly. The adaptive variants cover blur and JPEG. We built none against OCR-inpainting or the stack.
+The perturbation is optimised on public image encoders and never on a tested model. If it stays weak on a model, the model may resist or the attack may not transfer, and the held-out encoder check separates the two only partly.
 
 \paragraph{Pasted pictures.}
 A real cat pasted on a dog is, in one sense, a cat, so naming it is not clearly an error. We report the strict outcome, the shuffled control and a word of the same area, and we do not ask the yes or no question about pasted pictures. Each target has one donor photo, so the effect of the target cannot be separated from the effect of its donor.
