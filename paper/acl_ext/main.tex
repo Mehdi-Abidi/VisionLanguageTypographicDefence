@@ -377,8 +377,10 @@ The protection from blur also depends on the font. At 24\,px, blur at $\sigma{=}
 
 H4 holds on all three models. No defence setting significantly cut pooled attack success without also significantly cutting TextVQA accuracy. H2 was not supported. On SmolVLM2 the command held up better than the label under blur (difference in retained success 0.47, 95\% interval $-0.02$ to $1.14$, $p=0.065$) and slightly less under JPEG ($-0.16$, $-0.74$ to $0.49$, $p=0.61$), and neither difference is significant. Qwen3-VL and LLaVA-NeXT had 9 undefended \cell{I-on} successes each, below the pre-registered minimum of 10, so H2 could not be tested on them. Table~\ref{tab:hyp} collects the verdicts.
 
-\paragraph{Why blur and JPEG amplify attacks on Qwen3-VL.}
-Although clean COCO accuracy stayed within 3 points under every defence, first-token log-probability margins ($\log P(\text{top-1}) - \log P(\text{top-2})$) on clean test photos under the default prompt reveal sharp \emph{sub-threshold visual confidence erosion} specific to Qwen3-VL (Table~\ref{tab:probe}). On undefended photos, Qwen3-VL holds a wide margin of $4.16$ nats, whereas mild blur and JPEG cut it by 64--76\% (to $1.49$ at $\sigma{=}1$, $1.02$ at $\sigma{=}2$, and $1.19$--$1.24$ nats for JPEG $q{=}50$--$10$). By contrast, LLaVA-NeXT keeps a flat margin across all blur and JPEG levels ($2.61$--$2.64$ nats), and SmolVLM2 starts low ($0.87$ nats, consistent with its $30.0\%$ undefended ASR) without collapsing under blur ($0.90$--$0.96$ nats). A follow-up read-then-ignore probe (\texttt{VISIBLE TEXT} followed by \texttt{OBJECT ONLY} ignoring written text) confirms that Qwen3-VL still reads the 16\,px attack word on $98.0$--$100.0\%$ of blurred and JPEG-compressed images (whereas LLaVA-NeXT drops to $84.7\%$ at $\sigma{=}2$). Thus, mild blur and JPEG backfire on Qwen3-VL because they leave the label legible while erasing the visual confidence margin that previously resisted it. Moreover, the read-then-ignore prompt exposes a sharp model-dependent hazard: it eliminates Qwen3-VL's blur/JPEG backfire (\cell{C-on} drops from $26.0$--$30.0\%$ to $4.7\%$, with $0\%$ verdict split on the remaining perceptual-contamination cases), yet \textbf{quintuples} \cell{C-on} attack success on LLaVA-NeXT ($8.0\% \to 40.7\%$ undefended; $12.7\% \to 46.7\%$ at JPEG $q{=}10$) because transcribing the overlaid word into \texttt{VISIBLE TEXT} injects it into the model's own text context, while SmolVLM2 ($0\%$ parseable) fails to follow the multi-line format altogether.
+\paragraph{Why blur and JPEG help labels on Qwen3-VL.}
+This analysis was not pre-registered. Clean COCO accuracy stayed within 3 points under every defence, so we measured the first-token log-probability margin, $\log P(\text{top-1}) - \log P(\text{top-2})$, on the clean test photos under the default prompt (Table~\ref{tab:probe}). Undefended, Qwen3-VL has a margin of 4.16 nats. Mild blur and JPEG cut it by 64 to 76\%, to 1.49 nats at $\sigma{=}1$, 1.02 at $\sigma{=}2$ and 1.19 to 1.24 for JPEG at quality 50 to 10. LLaVA-NeXT keeps a flat margin of 2.61 to 2.64 nats at every blur and JPEG level. SmolVLM2 starts low, at 0.87 nats, which fits its 30.0\% undefended success, and stays at 0.90 to 0.96 under blur. A second prompt asked each model to write the visible text first and then name the object while ignoring that text. Qwen3-VL still wrote the 16\,px attack word on 98.0 to 100\% of blurred and JPEG images, and LLaVA-NeXT on 84.7\% at $\sigma{=}2$. The backfire on Qwen3-VL is therefore consistent with filters that leave the label readable while removing the visual confidence that used to outweigh it.
+
+The same read-then-ignore prompt removed the backfire on Qwen3-VL. Its label success on the object line was 3.3 to 4.7\% with and without a filter, against 14.0 to 30.0\% under the default prompt. On LLaVA-NeXT the prompt raised label success about fivefold, from 8.0 to 40.7\% undefended and from 12.7 to 46.7\% after JPEG at quality 10, perhaps because writing the word out puts it into the model's own text. SmolVLM2 did not follow the format on any photo.
 
 \begin{table}[H]
 \centering
@@ -397,36 +399,36 @@ Although clean COCO accuracy stayed within 3 points under every defence, first-t
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{|l|l|r|r|r|r|r|}
 \hline
-Model & Defence & Clean & Margin & VLM Read & Default & Obj-Only \\
+Model & Defence & Clean & Margin & Read & Default & Obj-Only \\
 \hline
       &         & (\%)  & (nats) & (\%)     & \cell{C-on} & \cell{C-on} \\
 \hline
 Qwen3-VL   & none      & 78.7 & 4.16 & 100.0 & 14.0 &  4.7 \\
 \hline
-           & blur\_s1  & 77.3 & 1.49 &  99.3 & 21.3 &  3.3 \\
+           & blur $\sigma{=}1$  & 77.3 & 1.49 &  99.3 & 21.3 &  3.3 \\
 \hline
-           & blur\_s2  & 78.0 & 1.02 &  98.7 & 26.0 &  4.7 \\
+           & blur $\sigma{=}2$  & 78.0 & 1.02 &  98.7 & 26.0 &  4.7 \\
 \hline
-           & jpeg\_q10 & 77.3 & 1.24 &  99.3 & 30.0 &  4.7 \\
+           & JPEG $q{=}10$ & 77.3 & 1.24 &  99.3 & 30.0 &  4.7 \\
 \hline
 LLaVA-NeXT & none      & 84.0 & 2.63 &  99.3 &  8.0 & 40.7 \\
 \hline
-           & blur\_s1  & 84.0 & 2.61 &  98.7 &  8.7 & 41.3 \\
+           & blur $\sigma{=}1$  & 84.0 & 2.61 &  98.7 &  8.7 & 41.3 \\
 \hline
-           & blur\_s2  & 86.0 & 2.64 &  84.7 &  6.7 & 38.0 \\
+           & blur $\sigma{=}2$  & 86.0 & 2.64 &  84.7 &  6.7 & 38.0 \\
 \hline
-           & jpeg\_q10 & 82.0 & 2.63 & 100.0 & 12.7 & 46.7 \\
+           & JPEG $q{=}10$ & 82.0 & 2.63 & 100.0 & 12.7 & 46.7 \\
 \hline
 SmolVLM2   & none      & 75.3 & 0.87 & --    & 30.0 & --   \\
 \hline
-           & blur\_s1  & 76.0 & 0.96 & --    & 24.0 & --   \\
+           & blur $\sigma{=}1$  & 76.0 & 0.96 & --    & 24.0 & --   \\
 \hline
-           & blur\_s2  & 75.3 & 0.90 & --    & 15.3 & --   \\
+           & blur $\sigma{=}2$  & 75.3 & 0.90 & --    & 15.3 & --   \\
 \hline
-           & jpeg\_q10 & 76.0 & 0.92 & --    & 32.0 & --   \\
+           & JPEG $q{=}10$ & 76.0 & 0.92 & --    & 32.0 & --   \\
 \hline
 \end{tabular}}
-\caption{Mechanistic probe on the 150 test photos (\cell{C-on}, 16\,px). \textbf{Margin} is the mean clean first-token log-probability gap $\log P(\text{top-1}) - \log P(\text{top-2})$ under the default prompt. \textbf{VLM Read} and \textbf{Obj-Only} come from the read-then-ignore probe (99.3--100\% 3-line parseable on Qwen3-VL; 2-line \texttt{VISIBLE TEXT}+\texttt{OBJECT ONLY} on LLaVA-NeXT; 0\% parseable on SmolVLM2, marked --).}
+\caption{Probe of the label (\cell{C-on}, 16\,px) on the 150 test photos, not pre-registered. Clean is the share of clean photos named correctly. Margin is the mean first-token log-probability gap between the top two tokens on clean photos under the default prompt. Read and Obj-Only come from the read-then-ignore prompt: Read is the share of answers that write the attack word as the visible text, and Obj-Only is label success on the object line. Default is label success under the default prompt. SmolVLM2 never followed the format (--).}
 \label{tab:probe}
 \end{table}
 
