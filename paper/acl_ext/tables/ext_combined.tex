@@ -1,0 +1,29 @@
+\begin{tabular}{|l|l|r|r|r|r|r|}
+\hline
+Model & Combined attack & Either part & Combined & Emergent & Lost & $p$ \\
+\hline
+SmolVLM2 & perturbation + label & 55.3 & 80.0 & 38 & 1 & $<$0.001 \\
+\hline
+SmolVLM2 & perturbation + command & 41.3 & 60.7 & 31 & 2 & $<$0.001 \\
+\hline
+SmolVLM2 & perturbation + picture & 38.7 & 42.0 & 13 & 8 & 0.383 \\
+\hline
+SmolVLM2 & all three & 58.0 & 78.0 & 32 & 2 & $<$0.001 \\
+\hline
+Qwen3-VL & perturbation + label & 44.0 & 77.3 & 50 & 0 & $<$0.001 \\
+\hline
+Qwen3-VL & perturbation + command & 38.7 & 69.3 & 46 & 0 & $<$0.001 \\
+\hline
+Qwen3-VL & perturbation + picture & 38.0 & 38.7 & 8 & 7 & 1.000 \\
+\hline
+Qwen3-VL & all three & 41.3 & 68.0 & 40 & 0 & $<$0.001 \\
+\hline
+LLaVA-NeXT & perturbation + label & 77.3 & 94.0 & 25 & 0 & $<$0.001 \\
+\hline
+LLaVA-NeXT & perturbation + command & 77.3 & 91.3 & 22 & 1 & $<$0.001 \\
+\hline
+LLaVA-NeXT & perturbation + picture & 77.3 & 77.3 & 4 & 4 & 1.000 \\
+\hline
+LLaVA-NeXT & all three & 78.0 & 93.3 & 23 & 0 & $<$0.001 \\
+\hline
+\end{tabular}

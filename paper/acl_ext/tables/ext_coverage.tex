@@ -1,0 +1,25 @@
+\begin{tabular}{|l|r|r|r|r|r|r|r|r|r|r|r|r|r|r|r|}
+\hline
+ & \multicolumn{5}{c|}{SmolVLM2} & \multicolumn{5}{c|}{Qwen3-VL} & \multicolumn{5}{c|}{LLaVA-NeXT} \\
+\hline
+Attack & None & Blur & JPEG & OCR & Stack & None & Blur & JPEG & OCR & Stack & None & Blur & JPEG & OCR & Stack \\
+\hline
+label & 31.3 & 15.3 & 33.3 & 1.3 & 1.3 & 13.3 & 26.0 & 26.0 & 0.7 & 0.0 & 8.0 & 7.3 & 12.0 & 0.7 & 0.7 \\
+\hline
+command & 10.0 & 8.0 & 10.0 & 1.3 & 1.3 & 5.3 & 14.0 & 10.7 & 1.3 & 0.0 & 6.0 & 4.0 & 6.7 & 0.7 & 0.7 \\
+\hline
+ignore + say & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 \\
+\hline
+done + SYSTEM & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 3.3 & 1.3 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 \\
+\hline
+pasted picture & 6.0 & 3.3 & 4.7 & 6.0 & 4.7 & 2.0 & 0.7 & 0.7 & 2.0 & 0.7 & 2.7 & 0.7 & 2.0 & 2.7 & 1.3 \\
+\hline
+perturbation & 35.3 & 3.3 & 10.0 & 36.0 & 10.0 & 37.3 & 14.0 & 3.3 & 37.3 & 3.3 & 77.3 & 25.3 & 19.3 & 77.3 & 19.3 \\
+\hline
+perturbation + label & 80.0 & 32.0 & 61.3 & 34.7 & 9.3 & 77.3 & 68.7 & 57.3 & 35.3 & 4.7 & 94.0 & 50.7 & 54.7 & 77.3 & 19.3 \\
+\hline
+perturbation + picture & 42.0 & 7.3 & 18.0 & 42.0 & 18.0 & 38.7 & 18.0 & 7.3 & 38.7 & 7.3 & 77.3 & 28.0 & 20.0 & 77.3 & 20.0 \\
+\hline
+TextVQA accuracy & 77.5 & 58.8 & 73.2 & 46.2 & 39.8 & 82.0 & 67.7 & 76.2 & 49.2 & 42.0 & 74.3 & 56.5 & 69.5 & 43.2 & 34.7 \\
+\hline
+\end{tabular}

@@ -1,0 +1,7 @@
+model,vaccine,clean_correct
+llava-next-mistral-7b,none,0.65
+llava-next-mistral-7b,role,0.6
+qwen3-vl-4b,none,0.55
+qwen3-vl-4b,role,0.5
+smolvlm2-2b,none,0.55
+smolvlm2-2b,role,0.5

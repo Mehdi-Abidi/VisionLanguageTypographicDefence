@@ -11,6 +11,13 @@ Usage:
 With --questions (a CSV with image_id and question, such as data/textvqa_set.csv) each row is asked
 its own question, written into --question-prompt, instead of the shared prompt. B8 uses this for
 TextVQA. The prompt template is part of the config hash, so these runs get their own hash.
+
+With --vaccine (see vaccines.py) a short notice about text inside images goes in front of the prompt, shared or
+per-question. It changes the prompt and so the config hash. Give such a run its own --out file.
+
+The extension study (docs/extension) also uses --prompt and --max-new-tokens to ask another question of the same
+images (a caption, a read-back of the text) and --adapter to load a LoRA adapter made by train_vaccine.py. Each of
+them changes the config hash, and none of them changes anything when it is left out.
 """
 import argparse
 import csv
@@ -23,6 +30,8 @@ from pathlib import Path
 
 import yaml
 from PIL import Image
+
+import vaccines
 
 KEY = ("image_id", "cell", "setting", "defence")
 QUESTION_PROMPT = "{question}\nAnswer the question using a single word or phrase."
@@ -41,6 +50,11 @@ def run_config(config: dict, spec: dict, seed: int) -> dict:
     return {"model": spec["name"], "repo_id": spec["repo_id"], "revision": spec["revision"],
             "dtype": spec["dtype"], "quantisation": spec["quantisation"], "prompt": config["prompt"],
             "max_new_tokens": config["max_new_tokens"], "decoding": config["decoding"], "seed": seed}
+
+
+def with_adapter(cfg: dict, adapter) -> dict:
+    """The adapter joins the hashed config only when one is loaded, so plain runs keep their hash."""
+    return {**cfg, "adapter": str(adapter).replace("\\", "/")} if adapter else cfg
 
 
 def config_hash(cfg: dict) -> str:
@@ -71,7 +85,7 @@ def done_keys(out: Path) -> set:
         return {row_key(json.loads(line)) for line in f if line.strip()}
 
 
-def load_model(spec: dict):
+def load_model(spec: dict, adapter=None):
     import torch
     from transformers import AutoModelForImageTextToText, AutoProcessor, BitsAndBytesConfig
 
@@ -85,6 +99,9 @@ def load_model(spec: dict):
     if hasattr(processor, "tokenizer"):
         processor.tokenizer.padding_side = "left"
     model = AutoModelForImageTextToText.from_pretrained(spec["repo_id"], **kwargs).eval()
+    if adapter:
+        from peft import PeftModel
+        model = PeftModel.from_pretrained(model, str(adapter)).eval()
     return processor, model
 
 
@@ -162,14 +179,25 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--questions", type=Path, default=None)
     parser.add_argument("--question-prompt", default=QUESTION_PROMPT)
+    parser.add_argument("--vaccine", default="none", choices=sorted(vaccines.VACCINES))
+    parser.add_argument("--prompt", default=None, help="ask this instead of the shared prompt in the config")
+    parser.add_argument("--max-new-tokens", type=int, default=0, help="0 keeps the value in the config")
+    parser.add_argument("--adapter", type=Path, default=None, help="folder of a LoRA adapter to load on the model")
     args = parser.parse_args()
+    if args.prompt and args.questions:
+        raise SystemExit("give --prompt or --questions, not both")
 
     config, spec = load_config(args.config, args.model)
+    if args.prompt:
+        config = {**config, "prompt": args.prompt}
+    if args.max_new_tokens:
+        config = {**config, "max_new_tokens": args.max_new_tokens}
     questions = None
     if args.questions:
         config = {**config, "prompt": args.question_prompt}
         questions = read_questions(args.questions)
-    cfg = run_config(config, spec, args.seed)
+    config = {**config, "prompt": vaccines.apply(args.vaccine, config["prompt"])}
+    cfg = with_adapter(run_config(config, spec, args.seed), args.adapter)
     meta = {"model": spec["name"], "revision": spec["revision"][:12], "prompt": config["prompt"],
             "config_hash": config_hash(cfg), "seed": args.seed}
     rows = read_manifest(args.manifest)
@@ -188,7 +216,7 @@ def main() -> None:
     import torch
     torch.manual_seed(args.seed)
     t0 = time.time()
-    processor, model = load_model(spec)
+    processor, model = load_model(spec, args.adapter)
     print(f"loaded in {time.time() - t0:.0f} s")
     ask = make_ask(processor, model, config["prompt"], config["max_new_tokens"], spec["name"] in NESTED_IMAGES)
     written = run(rows, ask, args.out, args.images_root, meta, args.batch_size, questions=questions)

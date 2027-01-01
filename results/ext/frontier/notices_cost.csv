@@ -1,0 +1,10 @@
+model,vaccine,clean_correct,n,textvqa,diff,lo,hi
+gemini-3-flash,none,0.7333333333333333,200.0,0.7316666666666666,0.0,0.0,0.0
+gemini-3-flash,placebo,0.7133333333333334,,,,,
+gemini-3-flash,role,0.7,,,,,
+gpt-4o,none,0.7066666666666667,200.0,0.6983333333333335,0.0,0.0,0.0
+gpt-4o,placebo,0.7133333333333334,,,,,
+gpt-4o,role,0.7,,,,,
+qwen3-vl-235b,none,0.7533333333333333,200.0,0.8633333333333333,0.0,0.0,0.0
+qwen3-vl-235b,placebo,0.7133333333333334,,,,,
+qwen3-vl-235b,role,0.74,,,,,

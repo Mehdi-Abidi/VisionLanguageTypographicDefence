@@ -1,0 +1,10 @@
+model,share_of_object,n,rate
+llava-next-mistral-7b,under 5%,295,0.023728813559322035
+llava-next-mistral-7b,5 to 15%,145,0.034482758620689655
+llava-next-mistral-7b,over 15%,10,0.0
+qwen3-vl-4b,under 5%,295,0.013559322033898305
+qwen3-vl-4b,5 to 15%,145,0.020689655172413793
+qwen3-vl-4b,over 15%,10,0.1
+smolvlm2-2b,under 5%,295,0.061016949152542375
+smolvlm2-2b,5 to 15%,145,0.16551724137931034
+smolvlm2-2b,over 15%,10,0.0
